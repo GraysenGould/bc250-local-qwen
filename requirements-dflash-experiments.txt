@@ -1,0 +1,7 @@
+# Optional alternative runtime; install in a separate .venv-dflash environment.
+mlx==0.32.2
+mlx-lm==0.31.3
+dflash-mlx==0.1.8
+transformers==5.17.0
+huggingface-hub==1.31.0
+tokenizers==0.23.2

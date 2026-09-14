@@ -1,0 +1,6 @@
+# Tested on Apple M5, Python 3.12.14; preserve these versions for reproduction.
+mlx==0.32.2
+mlx-vlm==0.7.0
+transformers==5.17.0
+huggingface-hub==1.31.0
+tokenizers==0.23.2
