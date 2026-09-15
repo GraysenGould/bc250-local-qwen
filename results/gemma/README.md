@@ -1,4 +1,7 @@
-# Gemma Q8 KV results
+# Gemma Q8 KV fixed-cache baseline
+
+See [all Gemma results and charts](RESULTS.md) for the consolidated reference,
+including dynamic caching, prefill, thermals, and 256K memory accounting.
 
 ## Setup
 

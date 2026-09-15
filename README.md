@@ -20,13 +20,28 @@ complete-answer decode measurements of 28.30 tokens/s (6 GiB experts) and
 performance. The dynamic version adds separate prefill and TTFT measurements.
 
 - [Setup, memory policy, and Q8 implementation](gemma/README.md)
-- [Dynamic prefill and thermal results](results/gemma/dynamic-thermal-v2/README.md)
+- [All Gemma results and charts](results/gemma/RESULTS.md)
+- [Dynamic prefill and thermal raw report](results/gemma/dynamic-thermal-v2/README.md)
 - [Fixed-cache baseline results](results/gemma/README.md)
 - [Initial research](GEMMA4_EXPERT_CACHE_RESEARCH.md)
 
 The 256K allocation and attention path passed a full-size synthetic test.
 Actual validated input lengths and latency are reported separately in the
 prefill results. The older Qwen experiments below remain paused.
+
+## Results
+
+[**Gemma results: speed, prefill, thermals, and RAM**](results/gemma/RESULTS.md)
+
+The results page collects the charts and reference tables in one place:
+
+- [Decode speed and warm-machine comparison](results/gemma/RESULTS.md#decode-speed)
+- [Prefill rate and time to first token](results/gemma/RESULTS.md#input-processing-prefill-and-first-token-latency)
+- [Temperature, GPU clock, RAM, and swap](results/gemma/RESULTS.md#thermals-and-memory-under-load)
+- [Context memory through 256K](results/gemma/RESULTS.md#context-memory-including-256k)
+- [128-expert cache limit and all-resident speed estimate](results/gemma/RESULTS.md#maximum-expert-capacity-and-possible-all-resident-speed)
+
+Measurements, memory calculations, and theoretical estimates are labeled separately.
 
 ---
 
