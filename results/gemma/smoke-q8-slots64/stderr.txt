@@ -1,0 +1,3 @@
+[KV] bits=8 persistent_bytes=231004160 workspace_bytes=33554432 local_capacity=1304 context=8192
+
+[stop=maxTokens prefill=61tok new=64tok decode=2.75s tok/s=23.272]

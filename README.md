@@ -1,4 +1,29 @@
-# Local Qwen3.5-9B inference experiments
+# Local inference on Apple Silicon
+
+## Gemma 4 26B-A4B: ready to run
+
+Gemma uses Q4 weights, Q8 KV storage, and a fixed 6 GiB expert cache backed by
+SSD. On this M5 Air with 16 GiB RAM, a complete 513-token answer measured
+**28.30 decode tokens/s**. An optional 8 GiB expert cache measured **30.18 tokens/s**.
+These are single measured runs after warmup, on AC power with a short prompt
+and 32K configured context; they do not represent a filled 32K context.
+
+```sh
+./run-gemma.sh --chat-prompt "Explain how a hash table handles collisions." --max-new 256
+# Optional larger expert cache:
+./run-gemma.sh --expert-cache-slots 85 --chat-prompt "Your prompt" --max-new 256
+```
+
+- [Setup and Q8 implementation](gemma/README.md)
+- [Measured results and limitations](results/gemma/README.md)
+- [Initial research](GEMMA4_EXPERT_CACHE_RESEARCH.md)
+
+Dynamic expert-cache capacity changes are deferred. The older Qwen experiments
+below remain paused.
+
+---
+
+# Qwen3.5-9B inference experiments
 
 Apple Silicon / MLX experiments covering exact native MTP, DFlash, draft
 quantization, lossy verification, power and temperature measurements.

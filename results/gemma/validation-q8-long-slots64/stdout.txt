@@ -1,0 +1,28 @@
+### Technical Assessment: TurboFieldfare
+
+**Overview**
+TurboFieldfare is a specialized Swift/Metal runtime designed to run a 26B-parameter Mixture-of-Experts (MoE) model on hardware with limited RAM (e.g., 8 GB). It achieves this by treating the SSD as an extension of the model weights, specifically targeting the active parameter bottleneck.
+
+**Central Resource Constraint**
+The primary constraint is **available system RAM**. While the model weights total ~14.3 GB, the runtime must operate within a ~2 GB memory budget to remain functional on base-model Apple Silicon Macs.
+
+**Data Division: Resident vs. Streamed**
+The runtime splits the model into two distinct categories:
+* **Resident Data:** The 1.35 GB core (shared weights) and the FP16 KV cache are kept entirely in RAM to ensure baseline stability and immediate access.
+* **Streamed Data:** The routed experts are stored on the SSD. The runtime only loads the specific experts required for a given token into memory, using a 16-slot LFU cache to manage frequent experts.
+
+**Prefill vs. Decode Behavior**
+The performance profiles of these two phases differ due to how they utilize the expert cache:
+* **Prefill:** To maximize throughput, the engine processes prompts in chunks (up to 128 tokens). This allows a single fetched expert to be reused across multiple tokens in a single pass, amortizing the I/O cost.
+* **Decode:** During single-token generation, the engine must fetch new experts for every token. This makes the decode phase more sensitive to I/O latency and the efficiency of the router-to-cache handoff.
+
+**Interpreting Benchmarks**
+When reviewing performance metrics, engineers must account for the following variables:
+1. **Hardware Scaling:** Results vary significantly between different Apple Silicon generations (e.g., M2 vs. M5).
+2. **System State:** Throughput is heavily influenced by the current state of the macOS page cache and available system memory pressure.
+3. **Input Geometry:** Prompt length and the requested generation length change the ratio of compute-to-I/O.
+
+**Rules for Evaluating Changes**
+1. **Prioritize I/O Amortization:** Any change to the prefill logic must ensure that fetched experts are utilized by as many tokens as possible.
+2. **Protect the Resident Core:** Ensure that streaming/caching optimizations never jeopardize the stability of the 1.35 GB resident weight set.
+3. **Validate against Memory Pressure:** All performance gains must be measured under simulated memory pressure to ensure they remain viable for 8 GB hardware.

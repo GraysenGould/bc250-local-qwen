@@ -1,0 +1,99 @@
+Building for production...
+[Computing dependencies]
+[1 / 5]
+[2 / 4] TurboFieldfareRepackCore
+[3 / 5] TurboFieldfareRepackCore
+/Users/graysengould/Dev/local-inference/.gemma-runtime/Package.swift: TurboFieldfareRepackCore: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/Library/Frameworks' not found
+[8 / 11] TurboFieldfareTestsCore-product
+/Users/graysengould/Dev/local-inference/.gemma-runtime/Tests/TurboFieldfare/Core/Runtime/Vision/ImagePrefillCoercionTests.swift:13:37: warning: '#require(_:_:)' is redundant because 'off.coercedForImagePrompt()' never equals 'nil' (from macro 'require')
+11 |         #expect(!off.servesImagePrompt)
+12 | 
+13 |         let coerced = try? #require(off.coercedForImagePrompt())
+   |                                     `- warning: '#require(_:_:)' is redundant because 'off.coercedForImagePrompt()' never equals 'nil' (from macro 'require')
+14 |         #expect(coerced?.mode == .chunked)
+15 |         #expect(coerced?.servesImagePrompt == true)
+[9 / 12] TurboFieldfareTestsCore-product
+[11 / 12] TurboFieldfareTestsCore-product/Users/graysengould/Dev/local-inference/.gemma-runtime/Package.swift: TurboFieldfareTestsCore-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/usr/lib' not found
+/Users/graysengould/Dev/local-inference/.gemma-runtime/Package.swift: TurboFieldfareTestsCore-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/Library/Frameworks' not found
+
+[17 / 19] TurboFieldfareTestsCore-product
+/Users/graysengould/Dev/local-inference/.gemma-runtime/Package.swift: TurboFieldfareRepack-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/usr/lib' not found
+/Users/graysengould/Dev/local-inference/.gemma-runtime/Package.swift: TurboFieldfareRepack-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/Library/Frameworks' not found
+[18 / 19] TurboFieldfareRepack-product
+Build complete! (31.72 sec)
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite KVCacheManagerTests started.
+◇ Test strideAndBufferSizes_matchConfig() started.
+✔ Test strideAndBufferSizes_matchConfig() passed after 0.016 seconds.
+◇ Test linearGrowth_tracksAdvance() started.
+✔ Test linearGrowth_tracksAdvance() passed after 0.001 seconds.
+◇ Test fullLayer_separatesKAndVBuffers() started.
+✔ Test fullLayer_separatesKAndVBuffers() passed after 0.001 seconds.
+◇ Test swaLayer_hasSeparateKVBuffers() started.
+✔ Test swaLayer_hasSeparateKVBuffers() passed after 0.001 seconds.
+◇ Test slotOffsets_areLinear() started.
+✔ Test slotOffsets_areLinear() passed after 0.001 seconds.
+◇ Test fp16Ring_capsSWALayersAndLeavesFullLayersLinear() started.
+✔ Test fp16Ring_capsSWALayersAndLeavesFullLayersLinear() passed after 0.005 seconds.
+◇ Test fp16Ring_shortSessionCapsSWAToMaxContext() started.
+✔ Test fp16Ring_shortSessionCapsSWAToMaxContext() passed after 0.001 seconds.
+◇ Test fp16Ring_slotOffsetsWrapOnlyForSWALayers() started.
+✔ Test fp16Ring_slotOffsetsWrapOnlyForSWALayers() passed after 0.001 seconds.
+◇ Test fp16Ring_rangesMustNotWrap() started.
+✔ Test fp16Ring_rangesMustNotWrap() passed after 0.001 seconds.
+◇ Test rangeSlotsHaveLinearOffsets() started.
+✔ Test rangeSlotsHaveLinearOffsets() passed after 0.001 seconds.
+◇ Test advanceByCountTracksCursor() started.
+✔ Test advanceByCountTracksCursor() passed after 0.001 seconds.
+◇ Test rewindMovesCursorWithinRingSlack() started.
+✔ Test rewindMovesCursorWithinRingSlack() passed after 0.001 seconds.
+◇ Test rewindIsUnboundedForLinearStorage() started.
+✔ Test rewindIsUnboundedForLinearStorage() passed after 0.001 seconds.
+◇ Test rewindBoundsAgainstHighWaterMarkNotCursor() started.
+✔ Test rewindBoundsAgainstHighWaterMarkNotCursor() passed after 0.001 seconds.
+◇ Test rewindShortSessionRingNeverWrapsSoDepthIsFree() started.
+✔ Test rewindShortSessionRingNeverWrapsSoDepthIsFree() passed after 0.001 seconds.
+◇ Test reset_clearsPosition() started.
+✔ Test reset_clearsPosition() passed after 0.001 seconds.
+✔ Suite KVCacheManagerTests passed after 0.037 seconds.
+◇ Suite PreadExpertStreamerTests started.
+◇ Test cachedBatchWithoutExecutorLoadsTaggedBytes() started.
+✔ Test cachedBatchWithoutExecutorLoadsTaggedBytes() passed after 0.001 seconds.
+◇ Test adviseExpertsDoesNotChangeLoadedBytes() started.
+✔ Test adviseExpertsDoesNotChangeLoadedBytes() passed after 0.001 seconds.
+◇ Test adviseExpertMissesSkipsResidentSlots() started.
+✔ Test adviseExpertMissesSkipsResidentSlots() passed after 0.001 seconds.
+◇ Test plannedCacheLoadExecutesSameMisses() started.
+✔ Test plannedCacheLoadExecutesSameMisses() passed after 0.001 seconds.
+◇ Test plannedCacheBuffersExposeReservedSlotsBeforeExecute() started.
+✔ Test plannedCacheBuffersExposeReservedSlotsBeforeExecute() passed after 0.001 seconds.
+◇ Test plannedCacheAvoidsInFlightSlotsForHitsAndMisses() started.
+✔ Test plannedCacheAvoidsInFlightSlotsForHitsAndMisses() passed after 0.001 seconds.
+◇ Test plannedCacheReturnsNilWhenMissesCannotAvoidInFlightSlots() started.
+✔ Test plannedCacheReturnsNilWhenMissesCannotAvoidInFlightSlots() passed after 0.001 seconds.
+◇ Test preadRoundTrip_matchesTaggedBytes() started.
+✔ Test preadRoundTrip_matchesTaggedBytes() passed after 0.001 seconds.
+◇ Test directPreadStreamerFollowsCallerSelectedSymlink() started.
+✔ Test directPreadStreamerFollowsCallerSelectedSymlink() passed after 0.001 seconds.
+◇ Test directPreadStreamerRejectsSymlinkToFIFOWithoutBlocking() started.
+✔ Test directPreadStreamerRejectsSymlinkToFIFOWithoutBlocking() passed after 0.001 seconds.
+◇ Test shortRead_throwsSizeMismatch() started.
+✔ Test shortRead_throwsSizeMismatch() passed after 0.001 seconds.
+◇ Test slotReuse_roundRobinOverwrites() started.
+✔ Test slotReuse_roundRobinOverwrites() passed after 0.001 seconds.
+✔ Suite PreadExpertStreamerTests passed after 0.014 seconds.
+◇ Suite Q8KVCacheTests started.
+◇ Test blockRoundTripIncludesZeroAndSmallValues() started.
+✔ Test blockRoundTripIncludesZeroAndSmallValues() passed after 0.002 seconds.
+◇ Test layersAndRingSurviveSharedWorkspaceReuse() started.
+✔ Test layersAndRingSurviveSharedWorkspaceReuse() passed after 0.044 seconds.
+◇ Test q8AttentionMatchesFP16Reference() started.
+✔ Test q8AttentionMatchesFP16Reference() passed after 0.004 seconds.
+◇ Test chunkCrossingRingBoundaryPreservesRetainedRows() started.
+✔ Test chunkCrossingRingBoundaryPreservesRetainedRows() passed after 0.002 seconds.
+◇ Test largeFixedCacheUsesSlotsAboveThirtyTwo() started.
+✔ Test largeFixedCacheUsesSlotsAboveThirtyTwo() passed after 0.003 seconds.
+✔ Suite Q8KVCacheTests passed after 0.057 seconds.
+✔ Test run with 33 tests in 3 suites passed after 0.109 seconds.

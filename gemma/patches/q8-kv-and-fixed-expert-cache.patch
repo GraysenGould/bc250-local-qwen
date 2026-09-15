@@ -1,0 +1,498 @@
+--- a/Sources/TurboFieldfare/Infrastructure/Metal/MetalContext.swift
++++ b/Sources/TurboFieldfare/Infrastructure/Metal/MetalContext.swift
+@@ -135,6 +135,7 @@
+         "rmsnorm",
+         "rope",
+         "attention",
++        "q8_kv",
+         "moe",
+         "logit",
+         "utility",
+@@ -146,6 +147,7 @@
+     /// Bundle locations for runtime shader modules.
+     private static let shaderSubdirectories: [String: String] = [
+         "attention": "Metal/Attention",
++        "q8_kv": "Metal/Attention",
+         "dequant_int4": "Metal/Quant",
+         "dequant_int8": "Metal/Quant",
+         "fused": "Metal/Fusions",
+--- /dev/null
++++ b/Sources/TurboFieldfare/Metal/Attention/q8_kv.metal
+@@ -0,0 +1,29 @@
++#include <metal_stdlib>
++using namespace metal;
++
++struct Q8KVBlock {
++    float scale;
++    char values[64];
++};
++
++kernel void q8_kv_pack(device const half *src [[buffer(0)]],
++                       device Q8KVBlock *dst [[buffer(1)]],
++                       uint block [[threadgroup_position_in_grid]],
++                       uint lane [[thread_index_in_simdgroup]]) {
++    float a = float(src[block * 64 + lane]);
++    float b = float(src[block * 64 + lane + 32]);
++    float maxAbs = simd_max(max(abs(a), abs(b)));
++    float scale = maxAbs > 0.0f ? maxAbs / 127.0f : 1.0f;
++    if (lane == 0) dst[block].scale = scale;
++    dst[block].values[lane] = char(clamp(rint(a / scale), -127.0f, 127.0f));
++    dst[block].values[lane + 32] = char(clamp(rint(b / scale), -127.0f, 127.0f));
++}
++
++kernel void q8_kv_unpack(device const Q8KVBlock *src [[buffer(0)]],
++                         device half *dst [[buffer(1)]],
++                         uint block [[threadgroup_position_in_grid]],
++                         uint lane [[thread_index_in_simdgroup]]) {
++    float scale = src[block].scale;
++    dst[block * 64 + lane] = half(float(src[block].values[lane]) * scale);
++    dst[block * 64 + lane + 32] = half(float(src[block].values[lane + 32]) * scale);
++}
+--- a/Sources/TurboFieldfare/Runtime/Configuration/RuntimeConfiguration.swift
++++ b/Sources/TurboFieldfare/Runtime/Configuration/RuntimeConfiguration.swift
+@@ -20,7 +20,7 @@
+ }
+ 
+ public struct RuntimeConfiguration: Sendable, Equatable {
+-    public static let allowedExpertCacheSlots = [8, 16, 24, 32]
++    public static let allowedExpertCacheSlots = [8, 16, 24, 32, 48, 64, 72, 80, 85]
+     public static let allowedPrefillChunkTokens = PrefillRuntimeConfig.allowedChunkTokens
+     public static let minimumExpertCacheSlotsForChunkedPrefill = 16
+     /// The one rendering shared by every help text and every rejection that
+--- a/Sources/TurboFieldfare/Runtime/Inference/RealForwardRunner.swift
++++ b/Sources/TurboFieldfare/Runtime/Inference/RealForwardRunner.swift
+@@ -249,8 +249,12 @@
+                                      slidingWindow: cfg.slidingWindow,
+                                      maxPrefillChunkTokens: max(
+                                         PrefillRuntimeConfig.maxChunkTokens,
+-                                        VisionConfig().maximumPooledTokens))
+-
++                                        VisionConfig().maximumPooledTokens),
++                                     q8Context: ProcessInfo.processInfo.environment["GEMMA_KV_BITS"] == "8" ? context : nil)
++
++        if let kv {
++            fputs("[KV] bits=\(kv.quantized ? 8 : 16) persistent_bytes=\(kv.persistentBytes) workspace_bytes=\(kv.workspaceBytes) local_capacity=\(kv.capacity(layer: 0)) context=\(maxContext)\n", stderr)
++        }
+         self.embedInt4 = try EmbedLookupInt4(context: context)
+         self.rms       = try RMSNorm(context: context)
+         self.int4      = try DequantInt4GEMV(context: context)
+@@ -992,6 +996,7 @@
+                                          valueSource: scratch.vStage,
+                                          bytesPerToken: bytes / t)
+             }
++            kv?.prepareAttention(commandBuffer: cb, layer: L, start: startPosition, count: t)
+             let params = PrefillAttentionParams(
+                     startPosition: UInt32(startPosition),
+                     queryCount: UInt32(t),
+@@ -1609,6 +1614,7 @@
+             gInputNorm(cb)
+             gQKV(cb)
+             gQKVEpilogue(cb)
++            kv?.prepareAttention(commandBuffer: cb, layer: L, start: position, count: 1)
+             gAttention(cb)
+             gOProj(cb)
+             gPostAttnSetup(cb)
+--- a/Sources/TurboFieldfare/Runtime/KVCache/KVCacheManager.swift
++++ b/Sources/TurboFieldfare/Runtime/KVCache/KVCacheManager.swift
+@@ -51,6 +51,10 @@
+     public let config: ArchConfig
+     public let maxContext: Int
+     public let fp16RingEnabled: Bool
++    public let quantized: Bool
++    private let q8Codec: Q8KVCodec?
++    private let scratchK: MTLBuffer?
++    private let scratchV: MTLBuffer?
+ 
+     private let kBuffers: [MTLBuffer]
+     private let vBuffers: [MTLBuffer]
+@@ -70,9 +74,12 @@
+                 fp16RingEnabled: Bool = false,
+                 slidingWindow: Int? = nil,
+                 maxPrefillChunkTokens: Int = 128,
+-                fp16RingCapacityOverride: Int? = nil) throws {
++                fp16RingCapacityOverride: Int? = nil,
++                q8Context: MetalContext? = nil) throws {
+         precondition(maxContext > 0, "maxContext must be positive")
+         precondition(maxPrefillChunkTokens > 0, "maxPrefillChunkTokens must be positive")
++        self.quantized = q8Context != nil
++        self.q8Codec = try q8Context.map { try Q8KVCodec(context: $0) }
+         self.config = config
+         self.maxContext = maxContext
+         let ringEnabled = fp16RingEnabled
+@@ -100,7 +107,7 @@
+             let isFull = config.fullAttentionLayerMask[layer] != 0
+             let stride = isFull ? fullStride : swaStride
+             let capacity = ringEnabled && !isFull ? swaCapacity : maxContext
+-            let length = capacity * stride
++            let length = capacity * (q8Context == nil ? stride : (stride / 2 / 64) * 68)
+ 
+             guard let kBuf = device.makeBuffer(length: length, options: .storageModeShared) else {
+                 throw ModelError.residentBufferWrapFailed
+@@ -119,6 +126,18 @@
+             caps.append(capacity)
+         }
+ 
++        if q8Context != nil {
++            let scratchBytes = zip(caps, st).map { $0 * $1 }.max()!
++            guard let k = device.makeBuffer(length: scratchBytes, options: .storageModeShared),
++                  let v = device.makeBuffer(length: scratchBytes, options: .storageModeShared) else {
++                throw ModelError.residentBufferWrapFailed
++            }
++            self.scratchK = k
++            self.scratchV = v
++        } else {
++            self.scratchK = nil
++            self.scratchV = nil
++        }
+         self.kBuffers = ks
+         self.vBuffers = vs
+         self.strides  = st
+@@ -126,6 +145,34 @@
+         self.capacityTokens = caps
+     }
+ 
++    /// Physical allocations: persistent Q8 blocks and the single shared FP16 workspace.
++    public var persistentBytes: Int { (kBuffers + vBuffers).reduce(0) { $0 + $1.length } }
++    public var workspaceBytes: Int { (scratchK?.length ?? 0) + (scratchV?.length ?? 0) }
++
++    /// The caller has written new normalized/rotated FP16 rows into the workspace.
++    /// Persist only those rows, then restore this layer's history for attention.
++    /// All encoders run in order on the same command buffer with tracked resources.
++    public func prepareAttention(commandBuffer: MTLCommandBuffer, layer: Int,
++                                 start: Int, count: Int) {
++        guard let codec = q8Codec, let scratchK, let scratchV else { return }
++        validateRange(start: start, count: count)
++        precondition(count <= capacityTokens[layer])
++        let width = strides[layer] / 2
++        let capacity = capacityTokens[layer]
++        let first = start % capacity
++        let firstCount = min(count, capacity - first)
++        for (workspace, packed) in [(scratchK, kBuffers[layer]), (scratchV, vBuffers[layer])] {
++            codec.pack(commandBuffer: commandBuffer, source: workspace, packed: packed,
++                       elementOffset: first * width, elements: firstCount * width)
++            if count > firstCount {
++                codec.pack(commandBuffer: commandBuffer, source: workspace, packed: packed,
++                           elementOffset: 0, elements: (count - firstCount) * width)
++            }
++            codec.unpack(commandBuffer: commandBuffer, packed: packed, output: workspace,
++                         elements: min(start + count, capacity) * width)
++        }
++    }
++
+     public func layerKind(_ layer: Int) -> LayerKind { kinds[layer] }
+ 
+     /// Bytes per token for `layer` (K and V share the same stride).
+@@ -148,7 +195,7 @@
+     /// Write target for this layer's K projection at `position`.
+     public func kSlot(layer: Int, position: Int) -> (buffer: MTLBuffer, offset: Int) {
+         validateRange(start: position, count: 1)
+-        return (kBuffers[layer], physicalSlot(layer: layer, position: position) * strides[layer])
++        return (scratchK ?? kBuffers[layer], physicalSlot(layer: layer, position: position) * strides[layer])
+     }
+ 
+     /// Write target for this layer's V projection at `position`. Always
+@@ -156,19 +203,19 @@
+     /// applies different per-head norms + RoPE to K vs V; gemma4-block.md §2.2).
+     public func vSlot(layer: Int, position: Int) -> (buffer: MTLBuffer, offset: Int) {
+         validateRange(start: position, count: 1)
+-        return (vBuffers[layer], physicalSlot(layer: layer, position: position) * strides[layer])
++        return (scratchV ?? vBuffers[layer], physicalSlot(layer: layer, position: position) * strides[layer])
+     }
+ 
+     public func kRange(layer: Int, start: Int, count: Int) -> (buffer: MTLBuffer, offset: Int, stride: Int) {
+         validateRange(start: start, count: count)
+         validateContiguousPhysicalRange(layer: layer, start: start, count: count)
+-        return (kBuffers[layer], physicalSlot(layer: layer, position: start) * strides[layer], strides[layer])
++        return (scratchK ?? kBuffers[layer], physicalSlot(layer: layer, position: start) * strides[layer], strides[layer])
+     }
+ 
+     public func vRange(layer: Int, start: Int, count: Int) -> (buffer: MTLBuffer, offset: Int, stride: Int) {
+         validateRange(start: start, count: count)
+         validateContiguousPhysicalRange(layer: layer, start: start, count: count)
+-        return (vBuffers[layer], physicalSlot(layer: layer, position: start) * strides[layer], strides[layer])
++        return (scratchV ?? vBuffers[layer], physicalSlot(layer: layer, position: start) * strides[layer], strides[layer])
+     }
+ 
+     public func keyView(layer: Int) -> KVView {
+@@ -177,7 +224,7 @@
+ 
+     public func keyView(layer: Int, validTokenCount: Int) -> KVView {
+         validateValidTokenCount(validTokenCount)
+-        return KVView(buffer: kBuffers[layer], offset: 0, stride: strides[layer],
++        return KVView(buffer: scratchK ?? kBuffers[layer], offset: 0, stride: strides[layer],
+                       validTokenCount: validTokenCount, startSlot: ringStartSlot(layer: layer,
+                                                                                  validTokenCount: validTokenCount))
+     }
+@@ -196,7 +243,7 @@
+ 
+     public func valueView(layer: Int, validTokenCount: Int) -> KVView {
+         validateValidTokenCount(validTokenCount)
+-        return KVView(buffer: vBuffers[layer], offset: 0, stride: strides[layer],
++        return KVView(buffer: scratchV ?? vBuffers[layer], offset: 0, stride: strides[layer],
+                       validTokenCount: validTokenCount, startSlot: ringStartSlot(layer: layer,
+                                                                                  validTokenCount: validTokenCount))
+     }
+--- /dev/null
++++ b/Sources/TurboFieldfare/Runtime/KVCache/Q8KVCodec.swift
+@@ -0,0 +1,39 @@
++import Metal
++
++/// Symmetric int8 blocks: 64 signed values and one FP32 scale (68 bytes).
++/// Scale is FP32 so small finite FP16 inputs cannot underflow the quantizer.
++final class Q8KVCodec {
++    private let packPSO: MTLComputePipelineState
++    private let unpackPSO: MTLComputePipelineState
++
++    init(context: MetalContext) throws {
++        packPSO = try context.pipeline("q8_kv_pack")
++        unpackPSO = try context.pipeline("q8_kv_unpack")
++    }
++
++    func pack(commandBuffer: MTLCommandBuffer, source: MTLBuffer, packed: MTLBuffer,
++              elementOffset: Int, elements: Int) {
++        guard elements > 0 else { return }
++        precondition(elementOffset % 64 == 0 && elements % 64 == 0)
++        let enc = commandBuffer.makeComputeCommandEncoder()!
++        enc.setComputePipelineState(packPSO)
++        enc.setBuffer(source, offset: elementOffset * 2, index: 0)
++        enc.setBuffer(packed, offset: elementOffset / 64 * 68, index: 1)
++        enc.dispatchThreadgroups(MTLSize(width: elements / 64, height: 1, depth: 1),
++                                 threadsPerThreadgroup: MTLSize(width: 32, height: 1, depth: 1))
++        enc.endEncoding()
++    }
++
++    func unpack(commandBuffer: MTLCommandBuffer, packed: MTLBuffer, output: MTLBuffer,
++                elements: Int) {
++        guard elements > 0 else { return }
++        precondition(elements % 64 == 0)
++        let enc = commandBuffer.makeComputeCommandEncoder()!
++        enc.setComputePipelineState(unpackPSO)
++        enc.setBuffer(packed, offset: 0, index: 0)
++        enc.setBuffer(output, offset: 0, index: 1)
++        enc.dispatchThreadgroups(MTLSize(width: elements / 64, height: 1, depth: 1),
++                                 threadsPerThreadgroup: MTLSize(width: 32, height: 1, depth: 1))
++        enc.endEncoding()
++    }
++}
+--- a/Sources/TurboFieldfareRepack/Core/Remote/SourceByteProvider.swift
++++ b/Sources/TurboFieldfareRepack/Core/Remote/SourceByteProvider.swift
+@@ -45,25 +45,33 @@
+         defer { outputFDs.values.forEach { close($0) } }
+         var downloaded: UInt64 = 0
+ 
+-        for copy in copies where !completedRangeIDs.contains(copy.id) {
+-            try Task.checkCancellation()
+-            guard let info = files[copy.shardID] else {
+-                throw RepackError.configurationInvalid(
+-                    detail: "missing remote info for \(copy.shardID)")
+-            }
+-            if try Posix.entryKind(temporaryPath) != .absent {
+-                try FileManager.default.removeItem(atPath: temporaryPath)
+-            }
+-            let base = downloaded
+-            let temporary = try await remote.downloadRangeToTempFile(
+-                filename: copy.shardID,
+-                info: info,
+-                offset: copy.sourceOffset,
+-                length: Int(copy.size),
+-                targetPath: temporaryPath,
+-                progress: { bytes in progress(base + bytes) },
+-                audit: audit)
+-
++        // Keep a bounded number of range files in flight. Destination writes and
++        // checkpoint commits remain serial; no whole checkpoint is staged.
++        let pending = copies.filter { !completedRangeIDs.contains($0.id) }
++        let paths = pending.indices.map { temporaryPath + ".prefetch-\($0)" }
++        defer { for path in paths { try? FileManager.default.removeItem(atPath: path) } }
++        let remote = self.remote
++        let files = self.files
++        try await withThrowingTaskGroup(of: (CoalescedRangeCopy, TemporaryRangeFile).self) { group in
++            func enqueue(_ index: Int) throws {
++                let copy = pending[index]
++                guard let info = files[copy.shardID] else {
++                    throw RepackError.configurationInvalid(detail: "missing remote info")
++                }
++                let path = paths[index]
++                if try Posix.entryKind(path) != .absent { try FileManager.default.removeItem(atPath: path) }
++                group.addTask {
++                    let temporary = try await remote.downloadRangeToTempFile(
++                        filename: copy.shardID, info: info, offset: copy.sourceOffset,
++                        length: Int(copy.size), targetPath: path)
++                    return (copy, temporary)
++                }
++            }
++            let workers = min(32, max(1, Int(ProcessInfo.processInfo.environment["GEMMA_DOWNLOAD_WORKERS"] ?? "8") ?? 8))
++            var next = min(workers, pending.count)
++            for index in 0..<next { try enqueue(index) }
++            while let (copy, temporary) = try await group.next() {
++                try Task.checkCancellation()
+             audit.remoteRangeRequests += 1
+             audit.remoteBytesDownloaded += temporary.byteCount
+             audit.largestRemoteTransferBytes = max(
+@@ -120,6 +128,8 @@
+             progress(downloaded)
+             try? FileManager.default.removeItem(atPath: temporary.path)
+             try Task.checkCancellation()
++            if next < pending.count { try enqueue(next); next += 1 }
++            }
+         }
+     }
+ 
+--- /dev/null
++++ b/Tests/TurboFieldfare/Core/Runtime/KVCache/Q8KVCacheTests.swift
+@@ -0,0 +1,155 @@
++import Foundation
++import Metal
++import Testing
++@testable import TurboFieldfare
++import TurboFieldfareValidationSupport
++
++@Suite struct Q8KVCacheTests {
++    @Test func blockRoundTripIncludesZeroAndSmallValues() throws {
++        let ctx = try MetalContext()
++        let codec = try Q8KVCodec(context: ctx)
++        let n = 256
++        let input = ctx.device.makeBuffer(length: n * 2, options: .storageModeShared)!
++        let output = ctx.device.makeBuffer(length: n * 2, options: .storageModeShared)!
++        let packed = ctx.device.makeBuffer(length: n / 64 * 68, options: .storageModeShared)!
++        let x = input.contents().bindMemory(to: Float16.self, capacity: n)
++        for i in 0..<n {
++            x[i] = i < 64 ? 0 : Float16(sin(Double(i)) * (i < 128 ? 0.00001 : 3.0))
++        }
++        let cb = ctx.queue.makeCommandBuffer()!
++        codec.pack(commandBuffer: cb, source: input, packed: packed, elementOffset: 0, elements: n)
++        codec.unpack(commandBuffer: cb, packed: packed, output: output, elements: n)
++        cb.commit(); cb.waitUntilCompleted(); try checkCommandBufferError(cb)
++        let y = output.contents().bindMemory(to: Float16.self, capacity: n)
++        for block in 0..<4 {
++            let maximum = (0..<64).map { abs(Float(x[block * 64 + $0])) }.max()!
++            for i in block * 64..<(block + 1) * 64 {
++                #expect(abs(Float(x[i]) - Float(y[i])) <= maximum / 254 + maximum * 0.001 + 0.0000001)
++                #expect(y[i].isFinite)
++            }
++        }
++    }
++
++    @Test func layersAndRingSurviveSharedWorkspaceReuse() throws {
++        let ctx = try MetalContext()
++        let kv = try KVCacheManager(device: ctx.device, config: .gemma4_26B_A4B,
++                                    maxContext: 64, fp16RingEnabled: true,
++                                    fp16RingCapacityOverride: 16, q8Context: ctx)
++        // Different layers deliberately share the attention workspace, but must
++        // keep independent quantized histories. Distinct K/V exercise both buffers.
++        for position in 0..<40 {
++            for layer in [0, 1, 5] {
++                for (isKey, sign) in [(true, Float16(1)), (false, Float16(-1))] {
++                    let slot = isKey ? kv.kSlot(layer: layer, position: position)
++                                     : kv.vSlot(layer: layer, position: position)
++                    let width = kv.stride(layer: layer) / 2
++                    let values = slot.buffer.contents().advanced(by: slot.offset)
++                        .bindMemory(to: Float16.self, capacity: width)
++                    for j in 0..<width { values[j] = sign * Float16(layer * 50 + position + 1) }
++                }
++                let cb = ctx.queue.makeCommandBuffer()!
++                kv.prepareAttention(commandBuffer: cb, layer: layer, start: position, count: 1)
++                cb.commit(); cb.waitUntilCompleted(); try checkCommandBufferError(cb)
++                let cap = kv.capacity(layer: layer)
++                let begin = max(0, position + 1 - cap)
++                for old in begin...position {
++                    for (isKey, sign) in [(true, Float16(1)), (false, Float16(-1))] {
++                        let slot = isKey ? kv.kSlot(layer: layer, position: old)
++                                         : kv.vSlot(layer: layer, position: old)
++                        let value = slot.buffer.contents().advanced(by: slot.offset)
++                            .load(as: Float16.self)
++                        #expect(abs(Float(value - sign * Float16(layer * 50 + old + 1))) < 0.3)
++                    }
++                }
++            }
++        }
++        #expect(kv.quantized)
++        #expect(kv.workspaceBytes == 2 * 64 * 2048)
++        let elements = 25 * 16 * 2048 * 2 + 5 * 64 * 1024 * 2
++        #expect(kv.persistentBytes == elements / 64 * 68)
++    }
++    @Test func q8AttentionMatchesFP16Reference() throws {
++        let ctx = try MetalContext()
++        let attention = try Attention(context: ctx)
++        let kv = try KVCacheManager(device: ctx.device, config: .gemma4_26B_A4B,
++                                    maxContext: 64, fp16RingEnabled: true, q8Context: ctx)
++        for (layer, headDim, heads) in [(0, 256, 8), (5, 512, 2)] {
++            let n = 33, qCount = 16 * headDim, kvCount = n * heads * headDim
++            var rng = SeedTree(UInt64(layer + 10)).key("q8-attention")
++            let q = (0..<qCount).map { _ in Float16(rng.uniform(-0.5, 0.5)) }
++            let k = (0..<kvCount).map { _ in Float16(rng.uniform(-0.5, 0.5)) }
++            let v = (0..<kvCount).map { _ in Float16(rng.uniform(-0.5, 0.5)) }
++            let kRange = kv.kRange(layer: layer, start: 0, count: n)
++            let vRange = kv.vRange(layer: layer, start: 0, count: n)
++            k.withUnsafeBytes { kRange.buffer.contents().copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
++            v.withUnsafeBytes { vRange.buffer.contents().copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
++            let qBuffer = Fp16Buffer.make(ctx.device, halves: q)!
++            let output = Fp16Buffer.make(ctx.device, count: qCount)!
++            let cb = ctx.queue.makeCommandBuffer()!
++            kv.prepareAttention(commandBuffer: cb, layer: layer, start: 0, count: n)
++            attention.encodeFull(commandBuffer: cb, q: qBuffer,
++                                 k: kRange.buffer, v: vRange.buffer, out: output,
++                                 headDim: UInt32(headDim), numQHeads: 16,
++                                 numKVHeads: UInt32(heads), seqLen: UInt32(n), scale: 1.0)
++            cb.commit(); cb.waitUntilCompleted(); try checkCommandBufferError(cb)
++            let reference = AttentionRef.apply(q: q.map(Float.init), k: k.map(Float.init),
++                                              v: v.map(Float.init), headDim: headDim,
++                                              numQHeads: 16, numKVHeads: heads,
++                                              seqLen: n, window: n, scale: 1.0)
++            let actual = Fp16Buffer.read(output, count: qCount)
++            #expect(RelError.compute(actual: actual, reference: reference) < 0.02)
++        }
++    }
++
++    @Test func chunkCrossingRingBoundaryPreservesRetainedRows() throws {
++        let ctx = try MetalContext()
++        let kv = try KVCacheManager(device: ctx.device, config: .gemma4_26B_A4B,
++                                    maxContext: 64, fp16RingEnabled: true,
++                                    fp16RingCapacityOverride: 16, q8Context: ctx)
++        for (start, count) in [(0, 13), (13, 7), (20, 9)] {
++            for row in start..<(start + count) {
++                for slot in [kv.kSlot(layer: 0, position: row), kv.vSlot(layer: 0, position: row)] {
++                    let p = slot.buffer.contents().advanced(by: slot.offset).bindMemory(to: Float16.self, capacity: 2048)
++                    for j in 0..<2048 { p[j] = Float16(row + 1) }
++                }
++            }
++            let cb = ctx.queue.makeCommandBuffer()!
++            kv.prepareAttention(commandBuffer: cb, layer: 0, start: start, count: count)
++            cb.commit(); cb.waitUntilCompleted(); try checkCommandBufferError(cb)
++            for row in max(0, start + count - 16)..<(start + count) {
++                let slot = kv.kSlot(layer: 0, position: row)
++                #expect(abs(Float(slot.buffer.contents().advanced(by: slot.offset).load(as: Float16.self)) - Float(row + 1)) < 0.1)
++            }
++        }
++    }
++
++    @Test func largeFixedCacheUsesSlotsAboveThirtyTwo() throws {
++        let url = FileManager.default.temporaryDirectory.appendingPathComponent("gemma-cache-\(UUID()).bin")
++        let stride = 16384
++        var data = Data()
++        for expert in 0..<128 { data.append(Data(repeating: UInt8(expert), count: stride)) }
++        try data.write(to: url)
++        defer { try? FileManager.default.removeItem(at: url) }
++        let ctx = try MetalContext()
++        let layout = StreamLayout(path: url.path, streamOffset: 0, streamSize: UInt64(data.count),
++                                  expertsPerLayer: 128, expertStride: UInt64(stride))
++        for policy in [ExpertCachePolicy.lru, .lfu] {
++            let cache = try PreadExpertStreamer(layout: layout, device: ctx.device, slotCount: 85, cachePolicy: policy)
++            _ = try cache.loadExpertsCached(experts: Array(0..<85))
++            let plan = cache.planExpertsCached(experts: [0, 32, 64, 80, 81, 82, 83, 84])
++            #expect(plan.hits == 8)
++            #expect(plan.assignedSlots.max()! > 32)
++            let loaded = try cache.executeExpertCachePlan(plan)
++            for (i, result) in loaded.enumerated() {
++                #expect(result.buffer.contents().load(as: UInt8.self) == UInt8(plan.experts[i]))
++            }
++            let next = cache.planExpertsCached(experts: Array(120..<128))
++            #expect(next.misses.count == 8)
++            let replaced = try cache.executeExpertCachePlan(next)
++            for (i, result) in replaced.enumerated() {
++                #expect(result.buffer.contents().load(as: UInt8.self) == UInt8(120 + i))
++            }
++        }
++    }
++
++}

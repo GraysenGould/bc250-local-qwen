@@ -1,0 +1,386 @@
+[
+  {
+    "rss_bytes": 458752,
+    "physical_footprint_bytes": 180296,
+    "diskio_read_bytes": 20480,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 180296,
+    "elapsed_s": 0.0012214590000000011
+  },
+  {
+    "rss_bytes": 330645504,
+    "physical_footprint_bytes": 314409704,
+    "diskio_read_bytes": 32604160,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 314409704,
+    "elapsed_s": 0.5112598749999999
+  },
+  {
+    "rss_bytes": 275759104,
+    "physical_footprint_bytes": 135037792,
+    "diskio_read_bytes": 377925632,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 323388136,
+    "elapsed_s": 1.0212990419999999
+  },
+  {
+    "rss_bytes": 305070080,
+    "physical_footprint_bytes": 186762776,
+    "diskio_read_bytes": 1534828544,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 323388136,
+    "elapsed_s": 1.531393667
+  },
+  {
+    "rss_bytes": 1166426112,
+    "physical_footprint_bytes": 1249003800,
+    "diskio_read_bytes": 2355666944,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 1249003800,
+    "elapsed_s": 2.0383925
+  },
+  {
+    "rss_bytes": 1815724032,
+    "physical_footprint_bytes": 1975716744,
+    "diskio_read_bytes": 3343818752,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 1975716744,
+    "elapsed_s": 2.539958709
+  },
+  {
+    "rss_bytes": 2342633472,
+    "physical_footprint_bytes": 2520108416,
+    "diskio_read_bytes": 4398555136,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 2520108416,
+    "elapsed_s": 3.049998667
+  },
+  {
+    "rss_bytes": 3102818304,
+    "physical_footprint_bytes": 3363524688,
+    "diskio_read_bytes": 5546352640,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 3363524688,
+    "elapsed_s": 3.560037834
+  },
+  {
+    "rss_bytes": 3772268544,
+    "physical_footprint_bytes": 4050588400,
+    "diskio_read_bytes": 6697693184,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 4050588400,
+    "elapsed_s": 4.0622813749999995
+  },
+  {
+    "rss_bytes": 4122181632,
+    "physical_footprint_bytes": 4771141032,
+    "diskio_read_bytes": 7848034304,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 4771141032,
+    "elapsed_s": 4.572325584
+  },
+  {
+    "rss_bytes": 3596075008,
+    "physical_footprint_bytes": 5285304176,
+    "diskio_read_bytes": 9006759936,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 5285304176,
+    "elapsed_s": 5.073434625
+  },
+  {
+    "rss_bytes": 2985213952,
+    "physical_footprint_bytes": 5989210640,
+    "diskio_read_bytes": 10047987712,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 5989210640,
+    "elapsed_s": 5.583470708999999
+  },
+  {
+    "rss_bytes": 2267168768,
+    "physical_footprint_bytes": 6580067336,
+    "diskio_read_bytes": 11219378176,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 6580067336,
+    "elapsed_s": 6.093513042
+  },
+  {
+    "rss_bytes": 1911095296,
+    "physical_footprint_bytes": 7359635184,
+    "diskio_read_bytes": 12324577280,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 7359635184,
+    "elapsed_s": 6.60358825
+  },
+  {
+    "rss_bytes": 1826799616,
+    "physical_footprint_bytes": 8177230296,
+    "diskio_read_bytes": 13437140992,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 8177230296,
+    "elapsed_s": 7.113641792
+  },
+  {
+    "rss_bytes": 1598062592,
+    "physical_footprint_bytes": 8461967952,
+    "diskio_read_bytes": 13655343104,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 8461967952,
+    "elapsed_s": 7.615389749999999
+  },
+  {
+    "rss_bytes": 1488699392,
+    "physical_footprint_bytes": 8695112464,
+    "diskio_read_bytes": 13910605824,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 8695112464,
+    "elapsed_s": 8.125450334
+  },
+  {
+    "rss_bytes": 1608056832,
+    "physical_footprint_bytes": 8942035872,
+    "diskio_read_bytes": 14259830784,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 8942019488,
+    "elapsed_s": 8.635506709
+  },
+  {
+    "rss_bytes": 1706409984,
+    "physical_footprint_bytes": 8988992464,
+    "diskio_read_bytes": 14394032128,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 8988992464,
+    "elapsed_s": 9.145547417
+  },
+  {
+    "rss_bytes": 1647165440,
+    "physical_footprint_bytes": 9039143912,
+    "diskio_read_bytes": 14548533248,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9039389672,
+    "elapsed_s": 9.6525565
+  },
+  {
+    "rss_bytes": 1627373568,
+    "physical_footprint_bytes": 9103221760,
+    "diskio_read_bytes": 14729904128,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9103221760,
+    "elapsed_s": 10.159461417
+  },
+  {
+    "rss_bytes": 1569292288,
+    "physical_footprint_bytes": 9180488728,
+    "diskio_read_bytes": 14840741888,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9180488728,
+    "elapsed_s": 10.659766834
+  },
+  {
+    "rss_bytes": 1593327616,
+    "physical_footprint_bytes": 9224152088,
+    "diskio_read_bytes": 14971736064,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9224152088,
+    "elapsed_s": 11.169818084
+  },
+  {
+    "rss_bytes": 1637433344,
+    "physical_footprint_bytes": 9257739288,
+    "diskio_read_bytes": 15082573824,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9257739288,
+    "elapsed_s": 11.672849334
+  },
+  {
+    "rss_bytes": 1674035200,
+    "physical_footprint_bytes": 9277809688,
+    "diskio_read_bytes": 15125942272,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9277809688,
+    "elapsed_s": 12.182906584
+  },
+  {
+    "rss_bytes": 1684226048,
+    "physical_footprint_bytes": 9304695856,
+    "diskio_read_bytes": 15196213248,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9304695856,
+    "elapsed_s": 12.692952334
+  },
+  {
+    "rss_bytes": 1705361408,
+    "physical_footprint_bytes": 9314772016,
+    "diskio_read_bytes": 15236517888,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9314772016,
+    "elapsed_s": 13.195330541999999
+  },
+  {
+    "rss_bytes": 1713897472,
+    "physical_footprint_bytes": 9321489456,
+    "diskio_read_bytes": 15267008512,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9321489456,
+    "elapsed_s": 13.69964725
+  },
+  {
+    "rss_bytes": 1730756608,
+    "physical_footprint_bytes": 9324848176,
+    "diskio_read_bytes": 15293878272,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9324848176,
+    "elapsed_s": 14.209686417
+  },
+  {
+    "rss_bytes": 1732083712,
+    "physical_footprint_bytes": 9334924336,
+    "diskio_read_bytes": 15351762944,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9334924336,
+    "elapsed_s": 14.719736625
+  },
+  {
+    "rss_bytes": 1726758912,
+    "physical_footprint_bytes": 9358435376,
+    "diskio_read_bytes": 15435993088,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9358435376,
+    "elapsed_s": 15.229784375
+  },
+  {
+    "rss_bytes": 1728708608,
+    "physical_footprint_bytes": 9371870256,
+    "diskio_read_bytes": 15476559872,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9371870256,
+    "elapsed_s": 15.739824375
+  },
+  {
+    "rss_bytes": 1739456512,
+    "physical_footprint_bytes": 9378587696,
+    "diskio_read_bytes": 15520223232,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9378587696,
+    "elapsed_s": 16.249862875
+  },
+  {
+    "rss_bytes": 1736425472,
+    "physical_footprint_bytes": 9381946416,
+    "diskio_read_bytes": 15523848192,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9381946416,
+    "elapsed_s": 16.759917
+  },
+  {
+    "rss_bytes": 1661796352,
+    "physical_footprint_bytes": 9385305136,
+    "diskio_read_bytes": 15547359232,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9385305136,
+    "elapsed_s": 17.269952875
+  },
+  {
+    "rss_bytes": 1614249984,
+    "physical_footprint_bytes": 9392022576,
+    "diskio_read_bytes": 15577587712,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9392022576,
+    "elapsed_s": 17.776647209
+  },
+  {
+    "rss_bytes": 1631092736,
+    "physical_footprint_bytes": 9395381296,
+    "diskio_read_bytes": 15608078336,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9395381296,
+    "elapsed_s": 18.286697667000002
+  },
+  {
+    "rss_bytes": 1641267200,
+    "physical_footprint_bytes": 9395381296,
+    "diskio_read_bytes": 15621513216,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9395381296,
+    "elapsed_s": 18.796741292
+  },
+  {
+    "rss_bytes": 1644740608,
+    "physical_footprint_bytes": 9395381296,
+    "diskio_read_bytes": 15631589376,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9395381296,
+    "elapsed_s": 19.306794542000002
+  },
+  {
+    "rss_bytes": 1649606656,
+    "physical_footprint_bytes": 9408816176,
+    "diskio_read_bytes": 15682756608,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9408816176,
+    "elapsed_s": 19.816844584000002
+  },
+  {
+    "rss_bytes": 1648164864,
+    "physical_footprint_bytes": 9432327216,
+    "diskio_read_bytes": 15756533760,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9432327216,
+    "elapsed_s": 20.319846375
+  },
+  {
+    "rss_bytes": 1654784000,
+    "physical_footprint_bytes": 9432310832,
+    "diskio_read_bytes": 15803555840,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9432343600,
+    "elapsed_s": 20.829896042
+  },
+  {
+    "rss_bytes": 1658372096,
+    "physical_footprint_bytes": 9439028272,
+    "diskio_read_bytes": 15827050496,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9439028272,
+    "elapsed_s": 21.339941042000003
+  },
+  {
+    "rss_bytes": 1656881152,
+    "physical_footprint_bytes": 9439028272,
+    "diskio_read_bytes": 15850823680,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9439028272,
+    "elapsed_s": 21.843214625
+  },
+  {
+    "rss_bytes": 1631420416,
+    "physical_footprint_bytes": 9442386992,
+    "diskio_read_bytes": 15874600960,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9442386992,
+    "elapsed_s": 22.353271167000003
+  },
+  {
+    "rss_bytes": 1631485952,
+    "physical_footprint_bytes": 9442386992,
+    "diskio_read_bytes": 15874863104,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9442386992,
+    "elapsed_s": 22.863312875000002
+  },
+  {
+    "rss_bytes": 1540685824,
+    "physical_footprint_bytes": 9445745712,
+    "diskio_read_bytes": 15895015424,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9445745712,
+    "elapsed_s": 23.373360667
+  },
+  {
+    "rss_bytes": 1540227072,
+    "physical_footprint_bytes": 9449104432,
+    "diskio_read_bytes": 15915282432,
+    "diskio_write_bytes": 0,
+    "lifetime_max_footprint_bytes": 9449104432,
+    "elapsed_s": 23.879792834
+  }
+]
