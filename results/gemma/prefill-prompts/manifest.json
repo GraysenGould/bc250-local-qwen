@@ -1,0 +1,41 @@
+{
+  "source_sha256": "f9640429664cbfa26256640dfb08295298c029e942d24bf91389b7f17abdd5d3",
+  "cases": [
+    {
+      "label": 4096,
+      "body_tokens": 4057,
+      "source_cycle_count": 1,
+      "sha256": "5d3f9cda22a2ea7b9d8f78a8385225caa249642cf7460f1871ba46e49197ecfb"
+    },
+    {
+      "label": 16384,
+      "body_tokens": 16345,
+      "source_cycle_count": 1,
+      "sha256": "4e622b0a9d2f15c3e06303f682cab5704ffc3c25a62cded48305918af8956f06"
+    },
+    {
+      "label": 32768,
+      "body_tokens": 32729,
+      "source_cycle_count": 1,
+      "sha256": "f4ea88e48387445cf29ce8749a8c9d3dcdad9601d012e9b9841c8bae2e2cc471"
+    },
+    {
+      "label": 65536,
+      "body_tokens": 65497,
+      "source_cycle_count": 1,
+      "sha256": "37332080e4bfbaa1cf3412a540132eadfc6b86f72c28d4dcddba49121f95d31f"
+    },
+    {
+      "label": 131072,
+      "body_tokens": 131033,
+      "source_cycle_count": 1,
+      "sha256": "c21f86e56328f2593a2bc1a90126763015ec55d4efcb5400b43f6c94e11714ae"
+    },
+    {
+      "label": 260096,
+      "body_tokens": 260057,
+      "source_cycle_count": 2,
+      "sha256": "b0f1ecac601a426ce6bdd75ead20fd0df40247d557c9da8c074a302e6bb1c7ea"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+**Resource Constraints**
+The system manages memory through `mmap`'d views of weight files, where a `ResidentBuffer` maps a page-aligned window of the file into memory. This is wrapped in an `MTLBuffer` using `makeBuffer(bytesNoCopy:...)` to avoid redundant allocations. The `residentSize` must fit within addressable memory and the file size.
+
+**Attention and Expert Streaming**
+The architecture utilizes a `PackedExpertsLayout` to manage MoE (Mixture of Experts) models. Experts are stored in a structured layout where `expertStride` ensures page alignment. The system supports "streaming" through a `ResidentBuffer` that provides a shared `MTLBuffer` for many `TensorView` instances. This allows the model to address specific expert weights via byte offsets within the mapped buffer, facilitating efficient access to routed experts without loading the entire model into memory.
+
+**Implementation Risks**
+1.  **Memory/Address Space Exhaustion**: If `residentSize` or the `sliceShift` (calculated from `fileOffset`) causes the mapping to exceed addressable memory or the file size, the system throws `indexCorrupt`.
+2.  **Thread Safety/Race Conditions**: While `MetalContext` uses a `pipelineCacheLock`, the `@unchecked Sendable` status of `MetalContext` and the use of `nonisolated(unsafe)` for the `privateLibraryCache` pose risks if mutable state is accessed without proper synchronization.

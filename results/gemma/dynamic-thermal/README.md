@@ -1,0 +1,1 @@
+Early tuning attempt, interrupted intentionally after observing cache recovery oscillation. This used a 5-second recovery interval. Final implementation uses a 30-second interval; see dynamic-thermal-v2 for the sustained test. Do not pool these runs.

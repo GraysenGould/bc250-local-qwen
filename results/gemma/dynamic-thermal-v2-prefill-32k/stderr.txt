@@ -1,0 +1,2 @@
+[cache-budget] bytes=12077459865 maximum_slots=128 minimum_slots=16 growth_tokens=4096
+[KV] bits=8 persistent_bytes=186439680 workspace_bytes=16777216 local_capacity=1304 context=262144

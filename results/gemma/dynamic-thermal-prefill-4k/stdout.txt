@@ -1,0 +1,8 @@
+**Resource Constraints**
+The system manages constraints through:
+*   **Memory/Storage:** Metadata reads are capped by `maxBytes` to prevent excessive allocation.
+*   **Compute/Time:** The `AGX_RELAX_CDM_CTXSTORE_TIMEOUT` environment variable is used to relax watchdog deadlines for long prefill dispatches on macOS.
+*   **Concurrency:** A `pipelineCacheLock` (NSLock) manages access to the mutable `pipelineCache`.
+
+**Attention and Expert Streaming**
+The interaction is defined by the `shaderModules` and `shaderSubdirectories` within `MetalContext`. The system uses a shared runtime library where

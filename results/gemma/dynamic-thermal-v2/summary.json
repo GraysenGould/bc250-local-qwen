@@ -1,0 +1,71 @@
+{
+  "sensor_samples": 523,
+  "cpu_temp_max_c": 89.22265625,
+  "gpu_temp_max_c": 100.33423614501953,
+  "initial_temperatures_c": {
+    "cpu_temp_avg": 49.46763229370117,
+    "gpu_temp_avg": 50.347145080566406
+  },
+  "final_temperatures_c": {
+    "cpu_temp_avg": 49.85602569580078,
+    "gpu_temp_avg": 51.4123649597168
+  },
+  "swap_initial_gib": 0.7359619140625,
+  "swap_peak_gib": 1.169921875,
+  "gpu_mhz_median": 1196,
+  "stages": [
+    {
+      "label": "dynamic-thermal-v2-baseline",
+      "exit_code": 0,
+      "guard_reason": null,
+      "minimum_expert_slots": 99,
+      "maximum_expert_slots": 99,
+      "prompt_tokens": 61,
+      "prefill_s": 5.806,
+      "prefill_tokens_per_second": 10.506,
+      "time_to_first_token_s": 7.27,
+      "tokens_per_second": 31.234,
+      "peak_sampled_footprint_bytes": 9780127704
+    },
+    {
+      "label": "dynamic-thermal-v2-prefill-4k",
+      "exit_code": 0,
+      "guard_reason": null,
+      "minimum_expert_slots": 79,
+      "maximum_expert_slots": 99,
+      "prompt_tokens": 4069,
+      "prefill_s": 66.727,
+      "prefill_tokens_per_second": 60.98,
+      "time_to_first_token_s": 68.193,
+      "tokens_per_second": 21.018,
+      "peak_sampled_footprint_bytes": 10046056720
+    },
+    {
+      "label": "dynamic-thermal-v2-prefill-16k",
+      "exit_code": 0,
+      "guard_reason": null,
+      "minimum_expert_slots": 79,
+      "maximum_expert_slots": 99,
+      "prompt_tokens": 16358,
+      "prefill_s": 333.465,
+      "prefill_tokens_per_second": 49.055,
+      "time_to_first_token_s": 335.226,
+      "tokens_per_second": 11.7,
+      "peak_sampled_footprint_bytes": 10097600856
+    },
+    {
+      "label": "dynamic-thermal-v2-final-probe",
+      "exit_code": 0,
+      "guard_reason": null,
+      "minimum_expert_slots": 99,
+      "maximum_expert_slots": 99,
+      "prompt_tokens": 61,
+      "prefill_s": 5.913,
+      "prefill_tokens_per_second": 10.315,
+      "time_to_first_token_s": 7.351,
+      "tokens_per_second": 24.932,
+      "peak_sampled_footprint_bytes": 9784993848
+    }
+  ],
+  "warm_decode_drop_percent": 20.176730486008843
+}

@@ -14,6 +14,7 @@ HERE = ROOT / 'gemma'
 RUNTIME = ROOT / '.gemma-runtime'
 PINS = json.loads((HERE / 'source-pins.json').read_text())
 PATCH = HERE / 'patches/q8-kv-and-fixed-expert-cache.patch'
+DYNAMIC_PATCH = HERE / 'patches/dynamic-cache-and-full-context.patch'
 
 
 def run(args, cwd=ROOT, **kwargs):
@@ -44,6 +45,14 @@ def main():
                 future.result()
         run(['patch', '-p1', '--forward', '-i', PATCH], cwd=RUNTIME)
         marker.write_text(json.dumps(stamp, indent=2) + '\n')
+    dynamic_stamp = {'patch_sha256': hashlib.sha256(DYNAMIC_PATCH.read_bytes()).hexdigest()}
+    dynamic_marker = RUNTIME / '.dynamic-ready.json'
+    if dynamic_marker.exists():
+        if json.loads(dynamic_marker.read_text()) != dynamic_stamp:
+            raise SystemExit('Dynamic patch differs from the installed sources; update the checkout before rebuilding.')
+    else:
+        run(['patch', '-p1', '--forward', '-i', DYNAMIC_PATCH], cwd=RUNTIME)
+        dynamic_marker.write_text(json.dumps(dynamic_stamp, indent=2) + '\n')
     # Mac-only CLI build: omit app/server packages and optional Xet/HTTP-client
     # backends. Source revisions stay pinned; Crypto uses Apple's CryptoKit.
     for manifest in (HERE / 'manifests').glob('*.swift'):
@@ -61,8 +70,12 @@ def main():
     run(['swift', 'build', '-c', 'release', '--product', 'TurboFieldfareRepack'], cwd=installer)
     run(['swift', 'build', '-c', 'release', '--product', 'TurboFieldfareCLI'], cwd=RUNTIME)
     if args.test:
-        run(['bash', 'Scripts/test.sh', '-c', 'release', '--filter',
-             'Q8KVCacheTests|KVCacheManagerTests|PreadExpertStreamerTests'], cwd=RUNTIME)
+        # Swift 6.4's CLT build system can omit the Swift Testing macro plugin.
+        swift = Path(subprocess.check_output(['xcrun', '--find', 'swift'], text=True).strip())
+        plugin = swift.parent.parent / 'lib/swift/host/plugins/testing/libTestingMacros.dylib'
+        macro_args = ['-Xswiftc', '-load-plugin-library', '-Xswiftc', str(plugin)] if plugin.exists() else []
+        run(['bash', 'Scripts/test.sh', '-c', 'release', *macro_args, '--filter',
+             'DynamicExpertCacheTests|Q8KVCacheTests|KVCacheManagerTests|PreadExpertStreamerTests'], cwd=RUNTIME)
     model = ROOT / 'models/gemma4.gturbo'
     if not args.skip_model and not (model / 'manifest.json').is_file():
         command = [installer / '.build/release/TurboFieldfareRepack', '--output', model]

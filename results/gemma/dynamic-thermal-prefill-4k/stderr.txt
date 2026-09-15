@@ -1,0 +1,25 @@
+[cache-budget] bytes=12077459865 maximum_slots=128 minimum_slots=16 growth_tokens=4096
+[KV] bits=8 persistent_bytes=186439680 workspace_bytes=16777216 local_capacity=1304 context=262144
+[cache-resize] position=128 from=128 to=99 expert_bytes=9975398400 kv_bytes=203216896 occupied_bytes=190563840 pressure=1
+[prefill-progress] tokens=128 total=4069 elapsed_s=6.372
+[cache-resize] position=256 from=99 to=91 expert_bytes=9169305600 kv_bytes=203216896 occupied_bytes=8983913904 pressure=2
+[prefill-progress] tokens=512 total=4069 elapsed_s=11.423
+[cache-resize] position=640 from=91 to=95 expert_bytes=9572352000 kv_bytes=203216896 occupied_bytes=9615042688 pressure=1
+[cache-resize] position=768 from=95 to=87 expert_bytes=8766259200 kv_bytes=203216896 occupied_bytes=9847056608 pressure=2
+[prefill-progress] tokens=1024 total=4069 elapsed_s=17.949
+[cache-resize] position=1280 from=87 to=91 expert_bytes=9169305600 kv_bytes=203216896 occupied_bytes=9434638584 pressure=1
+[prefill-progress] tokens=1408 total=4069 elapsed_s=23.116
+[cache-resize] position=1664 from=91 to=95 expert_bytes=9572352000 kv_bytes=203216896 occupied_bytes=9626085624 pressure=1
+[prefill-progress] tokens=1792 total=4069 elapsed_s=28.758
+[cache-resize] position=2048 from=95 to=87 expert_bytes=8766259200 kv_bytes=203216896 occupied_bytes=9951848696 pressure=2
+[prefill-progress] tokens=2176 total=4069 elapsed_s=34.419
+[cache-resize] position=2432 from=87 to=91 expert_bytes=9169305600 kv_bytes=203216896 occupied_bytes=9436391648 pressure=1
+[prefill-progress] tokens=2560 total=4069 elapsed_s=39.744
+[cache-resize] position=2816 from=91 to=95 expert_bytes=9572352000 kv_bytes=203216896 occupied_bytes=9590778080 pressure=1
+[prefill-progress] tokens=2944 total=4069 elapsed_s=45.003
+[prefill-progress] tokens=3328 total=4069 elapsed_s=50.722
+[cache-resize] position=3712 from=95 to=87 expert_bytes=8766259200 kv_bytes=203216896 occupied_bytes=9940101368 pressure=2
+[prefill-progress] tokens=3712 total=4069 elapsed_s=56.366
+[cache-resize] position=4069 from=87 to=91 expert_bytes=9169305600 kv_bytes=203216896 occupied_bytes=9425250552 pressure=1
+[prefill-progress] tokens=4069 total=4069 elapsed_s=61.364
+[KV-grow] position=4097 persistent_bytes=231004160 workspace_bytes=33554432

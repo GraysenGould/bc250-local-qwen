@@ -1,0 +1,7 @@
+[cache-budget] bytes=12077459865 maximum_slots=128 minimum_slots=16 growth_tokens=4096
+[KV] bits=8 persistent_bytes=186439680 workspace_bytes=16777216 local_capacity=1304 context=262144
+[cache-resize] position=61 from=128 to=99 expert_bytes=9975398400 kv_bytes=203216896 occupied_bytes=186140136 pressure=1
+[prefill-progress] tokens=61 total=61 elapsed_s=5.806
+[timing] prefill_tokens=61 prefill_s=5.806 prefill_tok_s=10.506 ttft_s=7.270 setup_s=1.462
+
+[stop=maxTokens prefill=61tok new=512tok decode=16.39s tok/s=31.234]

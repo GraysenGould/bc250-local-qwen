@@ -41,6 +41,10 @@ def main():
     parser.add_argument('--context', type=int, default=32768)
     parser.add_argument('--max-new', type=int, default=1024)
     parser.add_argument('--label', required=True)
+    parser.add_argument('--dynamic', action='store_true')
+    parser.add_argument('--memory-gib', type=float)
+    parser.add_argument('--prompt-file', type=Path)
+    parser.add_argument('--timeout', type=float)
     args = parser.parse_args()
     if not re.fullmatch(r'[a-zA-Z0-9_-]+', args.label):
         parser.error('label must contain only letters, numbers, underscores, and hyphens')
@@ -49,17 +53,22 @@ def main():
         raise SystemExit('Another model/test process is running: ' + processes.stdout)
     result = ROOT / 'results/gemma' / args.label
     result.mkdir(parents=True, exist_ok=False)
-    prompt = ROOT / 'gemma/prompts' / (args.case + '.json')
+    prompt = args.prompt_file.resolve() if args.prompt_file else ROOT / 'gemma/prompts' / (args.case + '.json')
     command = [str(ROOT / 'run-gemma.sh'), '--messages-file', str(prompt),
                '--max-context', str(args.context), '--expert-cache-slots', str(args.slots),
                '--max-new', str(args.max_new), '--temperature', '0.2', '--top-k', '64',
                '--top-p', '0.95', '--seed', str({'short-explanation': 20260721,
                                               'medium-review': 20260722,
                                               'long-synthesis': 20260723}[args.case])]
-    env = dict(os.environ, GEMMA_KV_BITS=str(args.bits))
+    env = dict(os.environ, GEMMA_KV_BITS=str(args.bits), GEMMA_DYNAMIC_CACHE='1' if args.dynamic else '0')
+    if args.memory_gib is not None:
+        env['GEMMA_MEMORY_GIB'] = str(args.memory_gib)
     before = subprocess.check_output(['vm_stat'], text=True)
     power = subprocess.check_output(['pmset', '-g', 'batt'], text=True)
-    metadata = dict(vars(args), command=command, GEMMA_KV_BITS=args.bits,
+    settings = dict(vars(args), prompt_file=str(prompt))
+    metadata = dict(settings, command=command, GEMMA_KV_BITS=args.bits,
+                    GEMMA_DYNAMIC_CACHE=env['GEMMA_DYNAMIC_CACHE'],
+                    GEMMA_MEMORY_GIB=env.get('GEMMA_MEMORY_GIB'),
                     prompt_sha256=hashlib.sha256(prompt.read_bytes()).hexdigest(),
                     power=power, vm_stat_before=before)
     start = time.monotonic()
@@ -69,6 +78,10 @@ def main():
         process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=output, stderr=error)
         try:
             while process.poll() is None:
+                if args.timeout and time.monotonic() - start >= args.timeout:
+                    guard_reason = 'requested time limit reached'
+                    process.send_signal(signal.SIGINT)
+                    break
                 row = sample(process.pid)
                 if row:
                     row['elapsed_s'] = time.monotonic() - start
@@ -92,6 +105,10 @@ def main():
             raise
     text = (result / 'stderr.txt').read_text()
     footer = re.search(r'\[stop=(\w+) prefill=(\d+)tok new=(\d+)tok decode=([\d.]+)s tok/s=([\d.]+)\]', text)
+    timing = re.search(r'\[timing\] prefill_tokens=(\d+) prefill_s=([\d.]+) prefill_tok_s=([\d.]+) ttft_s=([\d.-]+) setup_s=([\d.]+)', text)
+    if timing:
+        metadata.update(prefill_s=float(timing[2]), prefill_tokens_per_second=float(timing[3]),
+                        time_to_first_token_s=float(timing[4]), setup_s=float(timing[5]))
     metadata.update(exit_code=code, wall_s=time.monotonic() - start, guard_reason=guard_reason,
                     vm_stat_after=subprocess.check_output(['vm_stat'], text=True),
                     peak_sampled_footprint_bytes=max((x['physical_footprint_bytes'] for x in samples), default=0),

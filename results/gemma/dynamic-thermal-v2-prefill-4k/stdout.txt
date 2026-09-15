@@ -1,0 +1,12 @@
+**Resource Constraints**
+The system manages constraints through:
+*   **Memory/Storage:** Metadata reads are capped by `maxBytes` to prevent excessive allocation.
+*   **Compute/Time:** The `AGX_RELAX_CDM_CTXSTORE_TIMEOUT` environment variable is used to relax watchdog deadlines for long prefill dispatches on macOS.
+*   **Concurrency:** A `pipelineCacheLock` (NSLock) manages access to the mutable `pipelineCache`.
+
+**Attention and Expert Streaming**
+The interaction is defined by the `shaderModules` and `shaderSubdirectories` within `MetalContext`. The system uses a shared runtime library where specific modules like `attention` and `moe` (Mixture of Experts) are compiled from source files. These modules are organized into distinct subdirectories (e.g., `Metal/Attention`) to facilitate efficient runtime compilation and retrieval.
+
+**Implementation Risks**
+1.  **Watchdog Termination:** Even with `relaxInteractivityWatchdog`, long prefill dispatches may still be killed by the macOS compositor-impacting watchdog.
+2.  **Thread Safety/Race Conditions:** While `MetalContext` is marked `@unchecked Sendable`, the `privateLibraryCache` is a `nonisolated(unsafe)` static variable. If not handled carefully, concurrent access to this cache could lead to race conditions.

@@ -1,25 +1,32 @@
 # Local inference on Apple Silicon
 
-## Gemma 4 26B-A4B: ready to run
+## Gemma 4 26B-A4B: dynamic memory and Q8 KV
 
-Gemma uses Q4 weights, Q8 KV storage, and a fixed 6 GiB expert cache backed by
-SSD. On this M5 Air with 16 GiB RAM, a complete 513-token answer measured
-**28.30 decode tokens/s**. An optional 8 GiB expert cache measured **30.18 tokens/s**.
-These are single measured runs after warmup, on AC power with a short prompt
-and 32K configured context; they do not represent a filled 32K context.
+Gemma uses Q4 weights, growing Q8 KV storage, and an SSD-backed expert cache
+that shrinks or grows with memory headroom. The launcher permits the model's
+262,144-token context limit and up to 128 experts per layer. On this 16 GiB
+M5 Air, the automatic runtime budget is about 11.25 GiB; initial expert capacity
+can exceed 8 GiB. Actual capacity responds to macOS memory pressure.
 
 ```sh
 ./run-gemma.sh --chat-prompt "Explain how a hash table handles collisions." --max-new 256
-# Optional larger expert cache:
-./run-gemma.sh --expert-cache-slots 85 --chat-prompt "Your prompt" --max-new 256
+# Lower the runtime memory budget if other apps need more RAM:
+GEMMA_MEMORY_GIB=10 ./run-gemma.sh --chat-prompt "Your prompt" --max-new 256
 ```
 
-- [Setup and Q8 implementation](gemma/README.md)
-- [Measured results and limitations](results/gemma/README.md)
+The previous fixed-cache version is preserved in commit `ccfea77`, including
+complete-answer decode measurements of 28.30 tokens/s (6 GiB experts) and
+30.18 tokens/s (8 GiB experts). Those are short-prompt results, not full-context
+performance. The dynamic version adds separate prefill and TTFT measurements.
+
+- [Setup, memory policy, and Q8 implementation](gemma/README.md)
+- [Dynamic prefill and thermal results](results/gemma/dynamic-thermal-v2/README.md)
+- [Fixed-cache baseline results](results/gemma/README.md)
 - [Initial research](GEMMA4_EXPERT_CACHE_RESEARCH.md)
 
-Dynamic expert-cache capacity changes are deferred. The older Qwen experiments
-below remain paused.
+The 256K allocation and attention path passed a full-size synthetic test.
+Actual validated input lengths and latency are reported separately in the
+prefill results. The older Qwen experiments below remain paused.
 
 ---
 

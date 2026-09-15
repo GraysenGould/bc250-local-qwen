@@ -1,0 +1,682 @@
+--- a/Sources/TurboFieldfare/Infrastructure/Streaming/PreadExpertStreamer.swift
++++ b/Sources/TurboFieldfare/Infrastructure/Streaming/PreadExpertStreamer.swift
+@@ -59,13 +59,13 @@
+     public static var cachePolicyDefault: ExpertCachePolicy { .lfu }
+ 
+     public let layout: StreamLayout
+-    public let slotCount: Int
++    public private(set) var slotCount: Int
+     private let slotAllocationSize: Int
+     public let cachePolicy: ExpertCachePolicy
+ 
+     private let fd: Int32
+-    private let slotPointers: [UnsafeMutableRawPointer]
+-    private let slotBuffers: [MTLBuffer]
++    private var slotPointers: [UnsafeMutableRawPointer]
++    private var slotBuffers: [MTLBuffer]
+ 
+     private var nextSlot = 0
+     private let cursorLock = NSLock()
+@@ -171,6 +171,50 @@
+ 
+     deinit {
+         close(fd)
++    }
++
++    /// Call only at a quiescent boundary: no outstanding cache plans, reads, or GPU work.
++    /// Retain hot slots without copying weights. Releasing the other MTLBuffers frees
++    /// their bytesNoCopy allocations through the original buffer deallocator.
++    public func resizeAtQuiescentBoundary(to count: Int, device: MTLDevice) throws {
++        precondition(count > 0 && count <= layout.expertsPerLayer)
++        guard count != slotCount else { return }
++        cacheLock.lock()
++        defer { cacheLock.unlock() }
++        if count < slotCount {
++            let keep = Array((0..<slotCount).sorted {
++                shouldEvictSlot($1, before: $0)
++            }.prefix(count)).sorted()
++            slotBuffers = keep.map { slotBuffers[$0] }
++            slotPointers = keep.map { slotPointers[$0] }
++            slotExpert = keep.map { slotExpert[$0] }
++            slotLastUse = keep.map { slotLastUse[$0] }
++        } else {
++            // Stage growth before changing the live cache, so allocation failure
++            // leaves every existing expert and slot number intact.
++            var added: [MTLBuffer] = []
++            for _ in slotCount..<count {
++                var raw: UnsafeMutableRawPointer?
++                let result = posix_memalign(&raw, Self.scratchAlignment, slotAllocationSize)
++                guard result == 0, let pointer = raw else {
++                    throw StreamerError.allocFailed(errno: result)
++                }
++                nonisolated(unsafe) let capturedPointer = pointer
++                guard let buffer = device.makeBuffer(bytesNoCopy: pointer,
++                    length: slotAllocationSize, options: .storageModeShared,
++                    deallocator: { _, _ in free(capturedPointer) }) else {
++                    free(pointer)
++                    throw StreamerError.bufferWrapFailed
++                }
++                added.append(buffer)
++            }
++            slotPointers += added.map { $0.contents() }
++            slotBuffers += added
++            slotExpert += Array(repeating: -1, count: count - slotCount)
++            slotLastUse += Array(repeating: 0, count: count - slotCount)
++        }
++        slotCount = count
++        nextSlot = 0
+     }
+ 
+     public func loadExpert(layer: Int, expert: Int) throws
+--- a/Sources/TurboFieldfare/Runtime/Configuration/RuntimeConfiguration.swift
++++ b/Sources/TurboFieldfare/Runtime/Configuration/RuntimeConfiguration.swift
+@@ -20,7 +20,7 @@
+ }
+ 
+ public struct RuntimeConfiguration: Sendable, Equatable {
+-    public static let allowedExpertCacheSlots = [8, 16, 24, 32, 48, 64, 72, 80, 85]
++    public static let allowedExpertCacheSlots = [8, 16, 24, 32, 48, 64, 72, 80, 85, 96, 112, 128]
+     public static let allowedPrefillChunkTokens = PrefillRuntimeConfig.allowedChunkTokens
+     public static let minimumExpertCacheSlotsForChunkedPrefill = 16
+     /// The one rendering shared by every help text and every rejection that
+--- a/Sources/TurboFieldfare/Runtime/Generation/RawCompletion.swift
++++ b/Sources/TurboFieldfare/Runtime/Generation/RawCompletion.swift
+@@ -117,7 +117,7 @@
+         let continuable = producer as! any ContinuableLogitProducer
+         try continuable.prepareForContinuation(expectedPosition: cachedPromptTokens)
+     }
+-    let prefillStart = Date()
++    let prefillStart = ProcessInfo.processInfo.systemUptime
+     var position = cachedPromptTokens
+     var prefillSeed: PrefillSeed?
+     let prefillTokens = promptIds[cachedPromptTokens...]
+@@ -180,7 +180,7 @@
+         computedPrefillTokens: computedPrefillTokens,
+         position: position,
+         seed: prefillSeed,
+-        prefillSeconds: Date().timeIntervalSince(prefillStart),
++        prefillSeconds: ProcessInfo.processInfo.systemUptime - prefillStart,
+         history: history)
+ }
+ 
+@@ -324,7 +324,7 @@
+     var position = prefill.position
+     let prefillSeed = prefill.seed
+ 
+-    let decodeStart = Date()
++    let decodeStart = ProcessInfo.processInfo.systemUptime
+     let prefillSeconds = prefill.prefillSeconds
+     var stopMatcher = StreamingStopMatcher(stops: config.stopStrings)
+     var generated = 0
+@@ -397,7 +397,7 @@
+                            computedPrefillTokens: computedPrefillTokens,
+                            prefillSeconds: prefillSeconds,
+                            newTokens: generated,
+-                           decodeSeconds: Date().timeIntervalSince(decodeStart),
++                           decodeSeconds: ProcessInfo.processInfo.systemUptime - decodeStart,
+                            reason: reason,
+                            kvPosition: position,
+                            kvBackedTokenIDs: history,
+--- a/Sources/TurboFieldfare/Runtime/Inference/DynamicExpertCache.swift
++++ b/Sources/TurboFieldfare/Runtime/Inference/DynamicExpertCache.swift
+@@ -0,0 +1,132 @@
++import Darwin
++import Foundation
++import Metal
++
++struct DynamicCacheError: Error, CustomStringConvertible {
++    let description: String
++}
++
++struct CacheMemorySnapshot {
++    let occupiedBytes: Int
++    let pressure: Int
++
++    static func read() -> Self {
++        var info = task_vm_info_data_t()
++        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
++        let status = withUnsafeMutablePointer(to: &info) {
++            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
++                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
++            }
++        }
++        var pressure: Int32 = 1
++        var size = MemoryLayout<Int32>.size
++        _ = sysctlbyname("kern.memorystatus_vm_pressure_level", &pressure, &size, nil, 0)
++        // Include mapped common weights, which phys_footprint excludes.
++        return Self(occupiedBytes: status == KERN_SUCCESS ? Int(info.phys_footprint + info.external) : 0,
++                    pressure: Int(pressure))
++    }
++}
++
++/// A pure budget calculation, separated from allocation and OS sampling for tests.
++struct DynamicCachePolicy {
++    let budgetBytes: Int
++    let bytesPerSlot: Int
++    let baseBytes: Int
++    let minimumSlots: Int
++    let maximumSlots: Int
++
++    func target(current: Int, kvBytes: Int, kvGrowthBytes: Int, transientBytes: Int,
++                snapshot: CacheMemorySnapshot) throws -> Int {
++        let available = budgetBytes - baseBytes - kvBytes - transientBytes
++        guard available >= minimumSlots * bytesPerSlot else {
++            throw DynamicCacheError(description: "Memory budget cannot fit KV plus the minimum expert cache; reduce context or increase GEMMA_MEMORY_GIB.")
++        }
++        var slots = min(maximumSlots, available / bytesPerSlot)
++        // Allocation estimates cover future cache fills; live accounting catches
++        // workspaces/driver allocations that exceed the fixed non-KV allowance.
++        let excess = snapshot.occupiedBytes + kvGrowthBytes + transientBytes - budgetBytes
++        if excess > 0 {
++            slots = min(slots, current - (excess + bytesPerSlot - 1) / bytesPerSlot)
++        }
++        if snapshot.pressure >= 4 { slots = minimumSlots }
++        else if snapshot.pressure >= 2 { slots = min(slots, current - 8) }
++        return max(minimumSlots, slots)
++    }
++}
++
++/// Owned by one runner. Called only after the prior token/chunk has drained.
++final class DynamicExpertCache {
++    let policy: DynamicCachePolicy
++    private var initialized = false
++    private var lastPosition = -32
++    private var lastSample: TimeInterval = 0
++    private var lastGrowthOrPressure: TimeInterval = 0
++
++    init?(model: Model, environment: [String: String], device: MTLDevice) throws {
++        let mode = environment["GEMMA_DYNAMIC_CACHE"] ?? "0"
++        guard ["0", "1"].contains(mode) else {
++            throw DynamicCacheError(description: "GEMMA_DYNAMIC_CACHE must be 0 or 1")
++        }
++        guard mode == "1" else { return nil }
++        guard environment["GEMMA_KV_BITS"] == "8" else {
++            throw DynamicCacheError(description: "Dynamic caching requires GEMMA_KV_BITS=8")
++        }
++        let maximum = model.routedExpertCacheSlotCount(layer: 0) ?? 128
++        guard maximum >= 16 else {
++            throw DynamicCacheError(description: "Dynamic caching requires at least 16 maximum expert slots")
++        }
++        let gib = Double(1 << 30)
++        let automatic = min(Double(ProcessInfo.processInfo.physicalMemory) * 0.75,
++                            Double(device.recommendedMaxWorkingSetSize) * 0.95)
++        let budget: Int
++        if let raw = environment["GEMMA_MEMORY_GIB"] {
++            guard let value = Double(raw), value.isFinite, value >= 3,
++                  value * gib <= automatic else {
++                throw DynamicCacheError(description: "GEMMA_MEMORY_GIB must be between 3 and \(automatic / gib) on this Mac")
++            }
++            budget = Int(value * gib)
++        } else { budget = Int(automatic) }
++        policy = DynamicCachePolicy(budgetBytes: budget,
++            bytesPerSlot: model.expertCacheBytesPerSlot,
++            baseBytes: model.commonWeightBytes + (512 << 20),
++            minimumSlots: 16, maximumSlots: maximum)
++        fputs("[cache-budget] bytes=\(budget) maximum_slots=\(maximum) minimum_slots=16 growth_tokens=4096\n", stderr)
++    }
++
++    static func recoveredTarget(proposed: Int, current: Int, quietSeconds: Double) -> Int {
++        guard proposed - current >= 8 && quietSeconds >= 30 else { return current }
++        return min(proposed, current + 4)
++    }
++
++    func prepare(model: Model, kv: KVCacheManager, through tokens: Int) throws {
++        let plan = kv.allocationPlan(through: tokens)
++        let currentBytes = kv.persistentBytes + kv.workspaceBytes
++        let now = ProcessInfo.processInfo.systemUptime
++        let changingKV = plan.bytes != currentBytes
++        guard !initialized || changingKV || tokens - lastPosition >= 32 || now - lastSample >= 1 else { return }
++        let snapshot = CacheMemorySnapshot.read()
++        let current = model.routedExpertCacheSlotCount(layer: 0)!
++        var target = try policy.target(current: current, kvBytes: plan.bytes,
++            kvGrowthBytes: max(0, plan.bytes - currentBytes), transientBytes: plan.transient,
++            snapshot: snapshot)
++        // Shrink promptly, regrow slowly. Avoid oscillation around allocation
++        // boundaries or after a transient pressure event.
++        if snapshot.pressure >= 2 { lastGrowthOrPressure = now }
++        if initialized && target > current {
++            target = Self.recoveredTarget(proposed: target, current: current,
++                quietSeconds: now - lastGrowthOrPressure)
++            if target > current { lastGrowthOrPressure = now }
++        }
++        if target != current || !initialized {
++            try model.resizeExpertCacheAtQuiescentBoundary(to: target)
++            fputs("[cache-resize] position=\(tokens) from=\(current) to=\(target) expert_bytes=\(target * policy.bytesPerSlot) kv_bytes=\(plan.bytes) occupied_bytes=\(snapshot.occupiedBytes) pressure=\(snapshot.pressure)\n", stderr)
++        }
++        try kv.ensureCapacityAtQuiescentBoundary(through: tokens)
++        if changingKV {
++            fputs("[KV-grow] position=\(tokens) persistent_bytes=\(kv.persistentBytes) workspace_bytes=\(kv.workspaceBytes)\n", stderr)
++        }
++        initialized = true
++        lastPosition = tokens
++        lastSample = now
++    }
++}
+--- a/Sources/TurboFieldfare/Runtime/Inference/Model.swift
++++ b/Sources/TurboFieldfare/Runtime/Inference/Model.swift
+@@ -51,6 +51,7 @@
+     final class StreamersBox: @unchecked Sendable {
+         var streamers: [PreadExpertStreamer?]
+         var layerVerified: [Bool]
++        var dynamicSlotCount: Int?
+         init(numLayers: Int) {
+             self.streamers = Array(repeating: nil, count: numLayers)
+             self.layerVerified = Array(repeating: false, count: numLayers)
+@@ -309,7 +310,7 @@
+         let slotCount: Int
+         switch streamingMode {
+         case .pread(let configuredSlotCount):
+-            slotCount = configuredSlotCount
++            slotCount = streamersBox.dynamicSlotCount ?? configuredSlotCount
+         }
+         streamersBox.streamers[L] = try PreadExpertStreamer(
+             layout: layout,
+--- a/Sources/TurboFieldfare/Runtime/Inference/ModelExpertIO.swift
++++ b/Sources/TurboFieldfare/Runtime/Inference/ModelExpertIO.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import Darwin
+ import Metal
+ import TurboFieldfareFormat
+ 
+@@ -87,8 +88,27 @@
+ 
+     public func routedExpertCacheSlotCount(layer _: Int) -> Int? {
+         guard case .pread(let slotCount) = streamingMode else { return nil }
+-        return slotCount
++        return streamersQueue.sync { streamersBox.dynamicSlotCount ?? slotCount }
+     }
++
++    /// Serializes with lazy opens. The runner must first drain all I/O and GPU work.
++    public func resizeExpertCacheAtQuiescentBoundary(to slots: Int) throws {
++        try streamersQueue.sync {
++            for streamer in streamersBox.streamers.compactMap({ $0 }) {
++                try autoreleasepool {
++                    try streamer.resizeAtQuiescentBoundary(to: slots, device: device)
++                }
++            }
++            streamersBox.dynamicSlotCount = slots
++        }
++    }
++
++    var expertCacheBytesPerSlot: Int {
++        let page = Int(getpagesize())
++        return ((Int(packedExpertsLayout.expertStride) + page - 1) / page) * page * config.numLayers
++    }
++
++    var commonWeightBytes: Int { residentBuffer.mappedLength }
+ 
+     public func routedExpertBuffers(for plan: RoutedExpertFetchPlan) throws -> [TensorView] {
+         try ensureLayerOpened(plan.layer)
+--- a/Sources/TurboFieldfare/Runtime/Inference/RealForwardRunner.swift
++++ b/Sources/TurboFieldfare/Runtime/Inference/RealForwardRunner.swift
+@@ -213,6 +213,7 @@
+     private let sharedExpertProjections: [LayerSharedExpertProjections]
+ 
+     public let maxContext: Int
++    private let dynamicExpertCache: DynamicExpertCache?
+ 
+     /// Per-instance head and RDADVISE modes. The fused head (default) skips the
+     /// 512 KB logits write and leaves a greedy argmax in `lastGreedyToken`;
+@@ -231,7 +232,12 @@
+         self.model = model
+         self.ctx = context
+         self.cfg = model.config
++        guard maxContext > 0 && maxContext <= 262144 else {
++            throw DynamicCacheError(description: "Gemma context must be between 1 and 262144 tokens")
++        }
+         self.maxContext = maxContext
++        self.dynamicExpertCache = try DynamicExpertCache(model: model,
++            environment: ProcessInfo.processInfo.environment, device: context.device)
+         self.useFusedGreedyHead = runtimeConfiguration.headPath == .fusedRows
+         self.prefillAttentionPath = runtimeConfiguration.prefillAttentionPath
+         let useFP16Ring = runtimeConfiguration.fp16RingEnabled
+@@ -250,7 +256,8 @@
+                                      maxPrefillChunkTokens: max(
+                                         PrefillRuntimeConfig.maxChunkTokens,
+                                         VisionConfig().maximumPooledTokens),
+-                                     q8Context: ProcessInfo.processInfo.environment["GEMMA_KV_BITS"] == "8" ? context : nil)
++                                     q8Context: ProcessInfo.processInfo.environment["GEMMA_KV_BITS"] == "8" ? context : nil,
++                                     growthTokens: dynamicExpertCache == nil ? 0 : 4096)
+ 
+         if let kv {
+             fputs("[KV] bits=\(kv.quantized ? 8 : 16) persistent_bytes=\(kv.persistentBytes) workspace_bytes=\(kv.workspaceBytes) local_capacity=\(kv.capacity(layer: 0)) context=\(maxContext)\n", stderr)
+@@ -700,6 +707,10 @@
+                 throw PrefillError.chunkedUnsupported(
+                     "FP16 KV ring capacity \(ringCapacity) cannot hold required capacity \(requiredCapacity) for maxContext \(maxContext), slidingWindow \(cfg.slidingWindow), and prefillChunkTokens \(config.chunkTokens)")
+             }
++        }
++
++        if let dynamicExpertCache, let kv {
++            try dynamicExpertCache.prepare(model: model, kv: kv, through: startPosition + tokens.count)
+         }
+ 
+         struct LayerPrefillQKVViews {
+@@ -1402,6 +1413,9 @@
+             throw PrefillError.prefillCursorMismatch(
+                 "produce position \(position) exceeds maxContext \(maxContext)")
+         }
++        if let dynamicExpertCache, let kv {
++            try dynamicExpertCache.prepare(model: model, kv: kv, through: position + 1)
++        }
+         let D    = UInt32(cfg.hiddenSize)
+         let FmoE = UInt32(cfg.moeIntermediateSize)
+         let eps: Float = 1e-6
+--- a/Sources/TurboFieldfare/Runtime/KVCache/KVCacheManager.swift
++++ b/Sources/TurboFieldfare/Runtime/KVCache/KVCacheManager.swift
+@@ -53,15 +53,17 @@
+     public let fp16RingEnabled: Bool
+     public let quantized: Bool
+     private let q8Codec: Q8KVCodec?
+-    private let scratchK: MTLBuffer?
+-    private let scratchV: MTLBuffer?
+-
+-    private let kBuffers: [MTLBuffer]
+-    private let vBuffers: [MTLBuffer]
++    private var scratchK: MTLBuffer?
++    private var scratchV: MTLBuffer?
++
++    private var kBuffers: [MTLBuffer]
++    private var vBuffers: [MTLBuffer]
+     private let strides:  [Int]         // bytes per token, per layer
+     private let kinds:    [LayerKind]
+-    private let capacityTokens: [Int]
++    private var capacityTokens: [Int]
+     private let slidingWindowTokens: Int
++    private let growthTokens: Int
++    private let device: MTLDevice
+ 
+     public private(set) var position: Int = 0
+     public private(set) var highWaterPosition: Int = 0
+@@ -75,9 +77,14 @@
+                 slidingWindow: Int? = nil,
+                 maxPrefillChunkTokens: Int = 128,
+                 fp16RingCapacityOverride: Int? = nil,
+-                q8Context: MetalContext? = nil) throws {
++                q8Context: MetalContext? = nil,
++                growthTokens: Int = 0) throws {
+         precondition(maxContext > 0, "maxContext must be positive")
+         precondition(maxPrefillChunkTokens > 0, "maxPrefillChunkTokens must be positive")
++        precondition(growthTokens >= 0)
++        precondition(growthTokens == 0 || (q8Context != nil && fp16RingEnabled))
++        self.growthTokens = growthTokens
++        self.device = device
+         self.quantized = q8Context != nil
+         self.q8Codec = try q8Context.map { try Q8KVCodec(context: $0) }
+         self.config = config
+@@ -106,7 +113,8 @@
+         for layer in 0..<config.numLayers {
+             let isFull = config.fullAttentionLayerMask[layer] != 0
+             let stride = isFull ? fullStride : swaStride
+-            let capacity = ringEnabled && !isFull ? swaCapacity : maxContext
++            let capacity = ringEnabled && !isFull ? swaCapacity :
++                (growthTokens > 0 ? min(maxContext, growthTokens) : maxContext)
+             let length = capacity * (q8Context == nil ? stride : (stride / 2 / 64) * 68)
+ 
+             guard let kBuf = device.makeBuffer(length: length, options: .storageModeShared) else {
+@@ -143,6 +151,61 @@
+         self.strides  = st
+         self.kinds    = kd
+         self.capacityTokens = caps
++    }
++
++    /// Predict allocations without touching memory, including one replacement
++    /// buffer during migration. Global histories grow in bounded increments;
++    /// sliding-ring capacity and physical indices never change.
++    func allocationPlan(through tokenCount: Int) -> (capacities: [Int], bytes: Int, transient: Int) {
++        precondition(tokenCount >= 0 && tokenCount <= maxContext)
++        let required = max(tokenCount, highWaterPosition)
++        let global = growthTokens > 0
++            ? min(maxContext, max(growthTokens, ((required + growthTokens - 1) / growthTokens) * growthTokens))
++            : maxContext
++        let caps = capacityTokens.indices.map { kinds[$0] == .full ? global : capacityTokens[$0] }
++        let persistent = caps.indices.reduce(0) { $0 + caps[$1] * (quantized ? strides[$1] / 2 / 64 * 68 : strides[$1]) * 2 }
++        let scratch = quantized ? caps.indices.map { caps[$0] * strides[$0] }.max()! : 0
++        let changing = caps != capacityTokens
++        let transient = changing ? max(scratch, caps.indices.map { caps[$0] * strides[$0] / 2 / 64 * 68 }.max()!) : 0
++        return (caps, persistent + scratch * 2, transient)
++    }
++
++    /// No encoders, cache views, or GPU commands may remain in flight here.
++    func ensureCapacityAtQuiescentBoundary(through tokenCount: Int) throws {
++        guard growthTokens > 0 else { return }
++        let plan = allocationPlan(through: tokenCount)
++        guard plan.capacities != capacityTokens else { return }
++        for layer in capacityTokens.indices where plan.capacities[layer] != capacityTokens[layer] {
++            try autoreleasepool {
++                let stride = strides[layer] / 2 / 64 * 68
++                let bytes = plan.capacities[layer] * stride
++                let validBytes = min(highWaterPosition, capacityTokens[layer]) * stride
++                guard let k = device.makeBuffer(length: bytes, options: .storageModeShared) else {
++                    throw ModelError.residentBufferWrapFailed
++                }
++                k.contents().copyMemory(from: kBuffers[layer].contents(), byteCount: validBytes)
++                kBuffers[layer] = k
++            }
++            try autoreleasepool {
++                let stride = strides[layer] / 2 / 64 * 68
++                guard let v = device.makeBuffer(length: plan.capacities[layer] * stride, options: .storageModeShared) else {
++                    throw ModelError.residentBufferWrapFailed
++                }
++                v.contents().copyMemory(from: vBuffers[layer].contents(),
++                    byteCount: min(highWaterPosition, capacityTokens[layer]) * stride)
++                vBuffers[layer] = v
++            }
++            capacityTokens[layer] = plan.capacities[layer]
++        }
++        let scratchBytes = zip(capacityTokens, strides).map { $0 * $1 }.max()!
++        for key in [true, false] {
++            try autoreleasepool {
++                guard let buffer = device.makeBuffer(length: scratchBytes, options: .storageModeShared) else {
++                    throw ModelError.residentBufferWrapFailed
++                }
++                if key { scratchK = buffer } else { scratchV = buffer }
++            }
++        }
+     }
+ 
+     /// Physical allocations: persistent Q8 blocks and the single shared FP16 workspace.
+--- a/Sources/TurboFieldfareCLI/Run.swift
++++ b/Sources/TurboFieldfareCLI/Run.swift
+@@ -50,6 +50,7 @@
+ public func run(args: Args,
+                 stdout: FileHandle = .standardOutput,
+                 stderr: FileHandle = .standardError) async -> RunResult {
++    let runStarted = ProcessInfo.processInfo.systemUptime
+     do {
+         let modelURL = URL(fileURLWithPath: args.model)
+         let input = try parseInput(args: args)
+@@ -239,6 +240,9 @@
+         let effectiveMaxNew = min(args.maxNew, args.maxContext - promptIds.count)
+         let config = makeConfig(maxNewTokens: effectiveMaxNew)
+ 
++        let generationStarted = ProcessInfo.processInfo.systemUptime
++        var firstTokenSeconds: Double?
++        var lastPrefillReport = generationStarted
+         let stats = try await runRawCompletion(
+             producer: runner,
+             tokenizer: tokenizer,
+@@ -249,9 +253,16 @@
+             scratch: scratch,
+             prefillConfig: runtime.prefillConfig) { progress in
+                 switch progress {
+-                case .prefill:
+-                    break
++                case .prefill(let done, let total):
++                    let now = ProcessInfo.processInfo.systemUptime
++                    if !args.quiet && (now - lastPrefillReport >= 5 || done == total) {
++                        stderr.write(Data("[prefill-progress] tokens=\(done) total=\(total) elapsed_s=\(String(format: "%.3f", now - generationStarted))\n".utf8))
++                        lastPrefillReport = now
++                    }
+                 case .token(_, _, let delta):
++                    if firstTokenSeconds == nil {
++                        firstTokenSeconds = ProcessInfo.processInfo.systemUptime - runStarted
++                    }
+                     if !delta.isEmpty { stdout.write(Data(delta.utf8)) }
+                 case .tail(let tail):
+                     stdout.write(Data(tail.utf8))
+@@ -259,6 +270,8 @@
+             }
+ 
+         if !args.quiet {
++            let prefillRate = stats.prefillSeconds > 0 ? Double(stats.computedPrefillTokens) / stats.prefillSeconds : 0
++            stderr.write(Data("[timing] prefill_tokens=\(stats.computedPrefillTokens) prefill_s=\(String(format: "%.3f", stats.prefillSeconds)) prefill_tok_s=\(String(format: "%.3f", prefillRate)) ttft_s=\(String(format: "%.3f", firstTokenSeconds ?? -1)) setup_s=\(String(format: "%.3f", generationStarted - runStarted))\n".utf8))
+             let tokensPerSecond = stats.decodeSeconds > 0
+                 ? Double(stats.newTokens) / stats.decodeSeconds
+                 : 0
+--- a/Tests/TurboFieldfare/Core/Runtime/KVCache/DynamicExpertCacheTests.swift
++++ b/Tests/TurboFieldfare/Core/Runtime/KVCache/DynamicExpertCacheTests.swift
+@@ -0,0 +1,153 @@
++import Foundation
++import Metal
++import Testing
++@testable import TurboFieldfare
++
++@Suite struct DynamicExpertCacheTests {
++    @Test func recoveryRequiresThirtyQuietSecondsAndHeadroom() {
++        #expect(DynamicExpertCache.recoveredTarget(proposed: 99, current: 83, quietSeconds: 5) == 83)
++        #expect(DynamicExpertCache.recoveredTarget(proposed: 99, current: 83, quietSeconds: 29) == 83)
++        #expect(DynamicExpertCache.recoveredTarget(proposed: 99, current: 83, quietSeconds: 30) == 87)
++        #expect(DynamicExpertCache.recoveredTarget(proposed: 90, current: 83, quietSeconds: 60) == 83)
++    }
++
++    @Test func budgetAccountsForKVAndTransientMemory() throws {
++        let policy = DynamicCachePolicy(budgetBytes: 1100, bytesPerSlot: 10,
++            baseBytes: 100, minimumSlots: 16, maximumSlots: 128)
++        let normal = CacheMemorySnapshot(occupiedBytes: 0, pressure: 1)
++        #expect(try policy.target(current: 128, kvBytes: 0, kvGrowthBytes: 0,
++            transientBytes: 0, snapshot: normal) == 100)
++        #expect(try policy.target(current: 100, kvBytes: 400, kvGrowthBytes: 0,
++            transientBytes: 100, snapshot: normal) == 50)
++        #expect(throws: DynamicCacheError.self) {
++            try policy.target(current: 50, kvBytes: 850, kvGrowthBytes: 0,
++                transientBytes: 0, snapshot: normal)
++        }
++        #expect(try policy.target(current: 100, kvBytes: 0, kvGrowthBytes: 100,
++            transientBytes: 0, snapshot: .init(occupiedBytes: 1100, pressure: 1)) == 90)
++        #expect(try policy.target(current: 100, kvBytes: 0, kvGrowthBytes: 0,
++            transientBytes: 0, snapshot: .init(occupiedBytes: 0, pressure: 2)) == 92)
++        #expect(try policy.target(current: 100, kvBytes: 0, kvGrowthBytes: 0,
++            transientBytes: 0, snapshot: .init(occupiedBytes: 0, pressure: 4)) == 16)
++    }
++
++    @Test func shrinkingReleasesColdBuffersAndPreservesHotExperts() throws {
++        let url = FileManager.default.temporaryDirectory.appendingPathComponent("gemma-resize-\(UUID()).bin")
++        let stride = 16384
++        var data = Data()
++        for expert in 0..<128 { data.append(Data(repeating: UInt8(expert), count: stride)) }
++        try data.write(to: url)
++        defer { try? FileManager.default.removeItem(at: url) }
++        let ctx = try MetalContext()
++        let layout = StreamLayout(path: url.path, streamOffset: 0, streamSize: UInt64(data.count),
++            expertsPerLayer: 128, expertStride: UInt64(stride))
++        for policy in [ExpertCachePolicy.lru, .lfu] {
++            let cache = try PreadExpertStreamer(layout: layout, device: ctx.device, slotCount: 128, cachePolicy: policy)
++            weak var cold: AnyObject?
++            try autoreleasepool {
++                let buffers = try cache.loadExpertsCached(experts: Array(0..<128))
++                cold = buffers[64].buffer as AnyObject
++            }
++            for _ in 0..<3 { _ = try cache.loadExpertsCached(experts: Array(120..<128)) }
++            try autoreleasepool { try cache.resizeAtQuiescentBoundary(to: 16, device: ctx.device) }
++            #expect(cold == nil)
++            #expect(cache.diagnosticSlotScratchBytes == 16 * UInt64(stride))
++            let plan = cache.planExpertsCached(experts: Array(120..<128))
++            #expect(plan.hits == 8)
++            let hot = try cache.executeExpertCachePlan(plan)
++            for (i, entry) in hot.enumerated() {
++                #expect(entry.buffer.contents().load(as: UInt8.self) == UInt8(120 + i))
++            }
++            for size in [96, 24, 128, 16] {
++                try cache.resizeAtQuiescentBoundary(to: size, device: ctx.device)
++                let experts = Array((size-8)..<size)
++                let loaded = try cache.loadExpertsCached(experts: experts)
++                for (i, entry) in loaded.enumerated() {
++                    #expect(entry.buffer.contents().load(as: UInt8.self) == UInt8(experts[i]))
++                }
++            }
++        }
++    }
++
++    @Test func q8GrowthPreservesGlobalHistoryAndRingGeometry() throws {
++        let ctx = try MetalContext()
++        let kv = try KVCacheManager(device: ctx.device, config: .gemma4_26B_A4B,
++            maxContext: 128, fp16RingEnabled: true, fp16RingCapacityOverride: 16,
++            q8Context: ctx, growthTokens: 16)
++        for position in 0..<80 {
++            try kv.ensureCapacityAtQuiescentBoundary(through: position + 1)
++            #expect(kv.capacity(layer: 0) == 16)
++            for layer in [0, 5, 11] {
++                for (key, sign) in [(true, Float16(1)), (false, Float16(-1))] {
++                    let slot = key ? kv.kSlot(layer: layer, position: position) : kv.vSlot(layer: layer, position: position)
++                    let p = slot.buffer.contents().advanced(by: slot.offset).assumingMemoryBound(to: Float16.self)
++                    for j in 0..<(kv.stride(layer: layer) / 2) { p[j] = sign * Float16(position + layer + 1) }
++                }
++                let cb = ctx.queue.makeCommandBuffer()!
++                kv.prepareAttention(commandBuffer: cb, layer: layer, start: position, count: 1)
++                cb.commit(); cb.waitUntilCompleted(); try checkCommandBufferError(cb)
++                for old in max(0, position + 1 - kv.capacity(layer: layer))...position {
++                    for (key, sign) in [(true, Float16(1)), (false, Float16(-1))] {
++                        let slot = key ? kv.kSlot(layer: layer, position: old) : kv.vSlot(layer: layer, position: old)
++                        let x = slot.buffer.contents().advanced(by: slot.offset).load(as: Float16.self)
++                        #expect(abs(Float(x - sign * Float16(old + layer + 1))) < 0.2)
++                    }
++                }
++            }
++            kv.advance()
++        }
++        let allocated = kv.persistentBytes + kv.workspaceBytes
++        kv.reset()
++        try kv.ensureCapacityAtQuiescentBoundary(through: 1)
++        #expect(kv.capacity(layer: 5) == 16)
++        #expect(kv.persistentBytes + kv.workspaceBytes < allocated)
++    }
++
++    @Test func fullContextPlanFitsByTradingExpertSlots() throws {
++        let ctx = try MetalContext()
++        let kv = try KVCacheManager(device: ctx.device, config: .gemma4_26B_A4B,
++            maxContext: 262144, fp16RingEnabled: true, maxPrefillChunkTokens: 280,
++            q8Context: ctx, growthTokens: 4096)
++        let plan = kv.allocationPlan(through: 262144)
++        #expect(kv.capacity(layer: 5) == 4096) // Prediction did not eagerly allocate 256K.
++        #expect(plan.capacities[5] == 262144)
++        #expect(plan.capacities[0] == 1304)
++        #expect(plan.bytes < 4 * 1024 * 1024 * 1024)
++        let policy = DynamicCachePolicy(budgetBytes: 11 * 1024 * 1024 * 1024,
++            bytesPerSlot: 100761600, baseBytes: 1900 * 1024 * 1024,
++            minimumSlots: 16, maximumSlots: 128)
++        let slots = try policy.target(current: 96, kvBytes: plan.bytes, kvGrowthBytes: 0,
++            transientBytes: plan.transient, snapshot: .init(occupiedBytes: 0, pressure: 1))
++        #expect(slots >= 16 && slots < 96)
++    }
++    @Test func fullContextAllocationAndAttentionReadAllPositions() throws {
++        let ctx = try MetalContext()
++        let count = 262144
++        let kv = try KVCacheManager(device: ctx.device, config: .gemma4_26B_A4B,
++            maxContext: count, fp16RingEnabled: true, maxPrefillChunkTokens: 280,
++            q8Context: ctx, growthTokens: 4096)
++        try kv.ensureCapacityAtQuiescentBoundary(through: count)
++        let width = kv.stride(layer: 5) / 2
++        let k = kv.kRange(layer: 5, start: 0, count: count)
++        let v = kv.vRange(layer: 5, start: 0, count: count)
++        memset(k.buffer.contents(), 0, count * width * 2)
++        memset(v.buffer.contents(), 0, count * width * 2)
++        let values = v.buffer.contents().assumingMemoryBound(to: Float16.self)
++        // Uniform attention must include the oldest quarter of the full history.
++        for j in 0..<(count / 4 * width) { values[j] = 1 }
++        let q = ctx.device.makeBuffer(length: 16 * 512 * 2, options: .storageModeShared)!
++        memset(q.contents(), 0, q.length)
++        let output = ctx.device.makeBuffer(length: q.length, options: .storageModeShared)!
++        let attention = try Attention(context: ctx)
++        let cb = ctx.queue.makeCommandBuffer()!
++        kv.prepareAttention(commandBuffer: cb, layer: 5, start: 0, count: count)
++        attention.encodeFull(commandBuffer: cb, q: q, k: k.buffer, v: v.buffer,
++            out: output, headDim: 512, numQHeads: 16, numKVHeads: 2,
++            seqLen: UInt32(count), scale: 1)
++        cb.commit(); cb.waitUntilCompleted(); try checkCommandBufferError(cb)
++        let actual = output.contents().assumingMemoryBound(to: Float16.self)
++        for j in 0..<(16 * 512) { #expect(abs(Float(actual[j]) - 0.25) < 0.005) }
++        #expect(kv.persistentBytes + kv.workspaceBytes < 4 * 1024 * 1024 * 1024)
++    }
++
++}

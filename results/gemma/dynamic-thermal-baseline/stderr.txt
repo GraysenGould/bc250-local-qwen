@@ -1,0 +1,12 @@
+[cache-budget] bytes=12077459865 maximum_slots=128 minimum_slots=16 growth_tokens=4096
+[KV] bits=8 persistent_bytes=186439680 workspace_bytes=16777216 local_capacity=1304 context=262144
+[cache-resize] position=61 from=128 to=99 expert_bytes=9975398400 kv_bytes=203216896 occupied_bytes=185763280 pressure=1
+[prefill-progress] tokens=61 total=61 elapsed_s=5.732
+[cache-resize] position=62 from=99 to=91 expert_bytes=9169305600 kv_bytes=203216896 occupied_bytes=7828611496 pressure=2
+[cache-resize] position=85 from=91 to=83 expert_bytes=8363212800 kv_bytes=203216896 occupied_bytes=8471258232 pressure=2
+[cache-resize] position=113 from=83 to=75 expert_bytes=7557120000 kv_bytes=203216896 occupied_bytes=8579835192 pressure=2
+[cache-resize] position=271 from=75 to=79 expert_bytes=7960166400 kv_bytes=203216896 occupied_bytes=8250090856 pressure=1
+[cache-resize] position=460 from=79 to=83 expert_bytes=8363212800 kv_bytes=203216896 occupied_bytes=8411407720 pressure=1
+[timing] prefill_tokens=61 prefill_s=5.732 prefill_tok_s=10.643 ttft_s=7.195 setup_s=1.462
+
+[stop=maxTokens prefill=61tok new=512tok decode=16.67s tok/s=30.705]

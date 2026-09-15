@@ -1,0 +1,81 @@
+[cache-budget] bytes=12077459865 maximum_slots=128 minimum_slots=16 growth_tokens=4096
+[KV] bits=8 persistent_bytes=186439680 workspace_bytes=16777216 local_capacity=1304 context=262144
+[cache-resize] position=128 from=128 to=99 expert_bytes=9975398400 kv_bytes=203216896 occupied_bytes=186631656 pressure=1
+[prefill-progress] tokens=128 total=16358 elapsed_s=6.482
+[cache-resize] position=256 from=99 to=91 expert_bytes=9169305600 kv_bytes=203216896 occupied_bytes=8977786312 pressure=2
+[prefill-progress] tokens=640 total=16358 elapsed_s=12.944
+[prefill-progress] tokens=1024 total=16358 elapsed_s=18.365
+[prefill-progress] tokens=1408 total=16358 elapsed_s=25.543
+[prefill-progress] tokens=1792 total=16358 elapsed_s=32.842
+[prefill-progress] tokens=2048 total=16358 elapsed_s=37.900
+[cache-resize] position=2176 from=91 to=95 expert_bytes=9572352000 kv_bytes=203216896 occupied_bytes=9673353368 pressure=1
+[prefill-progress] tokens=2304 total=16358 elapsed_s=43.048
+[prefill-progress] tokens=2560 total=16358 elapsed_s=48.171
+[prefill-progress] tokens=2816 total=16358 elapsed_s=53.320
+[prefill-progress] tokens=3200 total=16358 elapsed_s=60.823
+[prefill-progress] tokens=3456 total=16358 elapsed_s=65.923
+[prefill-progress] tokens=3712 total=16358 elapsed_s=71.528
+[prefill-progress] tokens=3968 total=16358 elapsed_s=77.358
+[KV-grow] position=4224 persistent_bytes=231004160 workspace_bytes=33554432
+[prefill-progress] tokens=4224 total=16358 elapsed_s=83.103
+[cache-resize] position=4480 from=95 to=87 expert_bytes=8766259200 kv_bytes=264558592 occupied_bytes=10121210200 pressure=2
+[prefill-progress] tokens=4480 total=16358 elapsed_s=88.476
+[prefill-progress] tokens=4864 total=16358 elapsed_s=95.645
+[prefill-progress] tokens=5248 total=16358 elapsed_s=103.203
+[prefill-progress] tokens=5504 total=16358 elapsed_s=108.305
+[prefill-progress] tokens=5760 total=16358 elapsed_s=114.257
+[cache-resize] position=6016 from=87 to=91 expert_bytes=9169305600 kv_bytes=264558592 occupied_bytes=9540774232 pressure=1
+[prefill-progress] tokens=6016 total=16358 elapsed_s=119.773
+[cache-resize] position=6144 from=91 to=83 expert_bytes=8363212800 kv_bytes=264558592 occupied_bytes=9644304728 pressure=2
+[prefill-progress] tokens=6400 total=16358 elapsed_s=126.663
+[prefill-progress] tokens=6784 total=16358 elapsed_s=134.187
+[prefill-progress] tokens=7040 total=16358 elapsed_s=139.289
+[prefill-progress] tokens=7296 total=16358 elapsed_s=144.473
+[prefill-progress] tokens=7552 total=16358 elapsed_s=149.621
+[cache-resize] position=7808 from=83 to=87 expert_bytes=8766259200 kv_bytes=264558592 occupied_bytes=9107974464 pressure=1
+[prefill-progress] tokens=7808 total=16358 elapsed_s=154.842
+[prefill-progress] tokens=8064 total=16358 elapsed_s=160.159
+[KV-grow] position=8320 persistent_bytes=275568640 workspace_bytes=50331648
+[prefill-progress] tokens=8320 total=16358 elapsed_s=165.561
+[prefill-progress] tokens=8576 total=16358 elapsed_s=170.918
+[prefill-progress] tokens=8832 total=16358 elapsed_s=176.251
+[prefill-progress] tokens=9088 total=16358 elapsed_s=181.583
+[cache-resize] position=9344 from=87 to=91 expert_bytes=9169305600 kv_bytes=325900288 occupied_bytes=9390958888 pressure=1
+[prefill-progress] tokens=9344 total=16358 elapsed_s=186.995
+[cache-resize] position=9472 from=91 to=83 expert_bytes=8363212800 kv_bytes=325900288 occupied_bytes=9669765416 pressure=2
+[prefill-progress] tokens=9728 total=16358 elapsed_s=194.366
+[prefill-progress] tokens=9984 total=16358 elapsed_s=199.808
+[prefill-progress] tokens=10240 total=16358 elapsed_s=205.162
+[prefill-progress] tokens=10496 total=16358 elapsed_s=210.478
+[prefill-progress] tokens=10752 total=16358 elapsed_s=215.834
+[cache-resize] position=11008 from=83 to=87 expert_bytes=8766259200 kv_bytes=325900288 occupied_bytes=9151621416 pressure=1
+[prefill-progress] tokens=11008 total=16358 elapsed_s=221.473
+[prefill-progress] tokens=11264 total=16358 elapsed_s=227.113
+[prefill-progress] tokens=11520 total=16358 elapsed_s=232.808
+[prefill-progress] tokens=11776 total=16358 elapsed_s=238.362
+[prefill-progress] tokens=12032 total=16358 elapsed_s=243.909
+[cache-resize] position=12288 from=87 to=79 expert_bytes=7960166400 kv_bytes=325900288 occupied_bytes=9390057768 pressure=2
+[prefill-progress] tokens=12288 total=16358 elapsed_s=250.113
+[KV-grow] position=12416 persistent_bytes=320133120 workspace_bytes=67108864
+[prefill-progress] tokens=12672 total=16358 elapsed_s=257.061
+[prefill-progress] tokens=13056 total=16358 elapsed_s=264.232
+[prefill-progress] tokens=13312 total=16358 elapsed_s=269.383
+[prefill-progress] tokens=13568 total=16358 elapsed_s=274.670
+[cache-resize] position=13824 from=79 to=83 expert_bytes=8363212800 kv_bytes=387241984 occupied_bytes=8858888536 pressure=1
+[prefill-progress] tokens=13824 total=16358 elapsed_s=280.023
+[prefill-progress] tokens=14080 total=16358 elapsed_s=285.333
+[prefill-progress] tokens=14336 total=16358 elapsed_s=290.653
+[prefill-progress] tokens=14592 total=16358 elapsed_s=295.958
+[prefill-progress] tokens=14848 total=16358 elapsed_s=301.309
+[prefill-progress] tokens=15104 total=16358 elapsed_s=306.593
+[cache-resize] position=15360 from=83 to=87 expert_bytes=8766259200 kv_bytes=387241984 occupied_bytes=9046960472 pressure=1
+[prefill-progress] tokens=15360 total=16358 elapsed_s=312.002
+[prefill-progress] tokens=15616 total=16358 elapsed_s=317.448
+[prefill-progress] tokens=15872 total=16358 elapsed_s=323.105
+[prefill-progress] tokens=16128 total=16358 elapsed_s=328.644
+[prefill-progress] tokens=16358 total=16358 elapsed_s=333.465
+[KV-grow] position=16385 persistent_bytes=364697600 workspace_bytes=83886080
+[cache-resize] position=16434 from=87 to=91 expert_bytes=9169305600 kv_bytes=448583680 occupied_bytes=9490016648 pressure=1
+[timing] prefill_tokens=16358 prefill_s=333.465 prefill_tok_s=49.055 ttft_s=335.226 setup_s=1.760
+
+[stop=endOfTurn prefill=16358tok new=306tok decode=26.15s tok/s=11.700]
