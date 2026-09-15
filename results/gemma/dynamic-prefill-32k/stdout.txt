@@ -1,0 +1,7 @@
+**Resource Constraints**
+The system is constrained by the `MTLDevice` and memory-mapped file access. Key constraints include:
+*   **Memory/Addressing:** `residentSize` must be within addressable memory limits, and `expertStride` must be page-aligned.
+*   **Kernel Limits:** `maxTotalThreadsPerThreadgroup` limits kernel dispatch (e.g., `headDim` must not exceed this value).
+*   **Hardware/Driver:** The `AGX` driver on macOS may kill long prefill dispatches, requiring `relaxInteractivityWatchdog` to mitigate.
+
+**

@@ -200,6 +200,13 @@ A 262,144-token prompt would take about **89 minutes if the measured 16K rate
 stayed constant**. Five global-attention layers do increasing work as the input
 grows; shrinking the expert cache can add SSD reads, and the baseline Q8 path
 also restores history into an FP16 workspace. A full-context run may therefore
-take longer. The user declined that long validation: **16,358 input tokens is
+take longer. The user declined that long validation: **32,741 input tokens is
 the largest completed real prompt in this task**. The 256K result establishes
 storage/addressing and attention-kernel behavior, not full-model quality or latency.
+
+The subsequently requested 32K probe completed **32,741 input tokens** in
+**681.607 seconds (48.035 input tokens/s)**, with time to first token of
+683.155 seconds. Its 128-token continuation measured 7.653 decode tokens/s.
+See the [consolidated results and charts](../results/gemma/RESULTS.md) and
+[32K report](../results/gemma/dynamic-prefill-32k/README.md). This run started
+cooler than the earlier 16K probe, so the comparison is not thermally controlled.

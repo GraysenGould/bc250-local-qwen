@@ -40,6 +40,16 @@ Dynamic defaults: Q8 KV, 262,144 context limit, maximum 128 slots/layer, automat
 - Longer probes resized between 79 and 99 slots (~7.41–9.29 GiB).
 - Peak average sensors: CPU 89.2°C, GPU 100.3°C; GPU settled near 76–78°C at roughly 1.1–1.2 GHz under sustained prefill. Peak system swap 1.17 GiB (already 0.74 GiB at start). Not an isolated thermal experiment.
 - At the measured 16K prefill rate, 262,144 tokens would take ~89 minutes if rate stayed constant. Global attention grows with history, SSD misses can rise as expert capacity shrinks, and Q8 currently restores history into FP16 workspace. Actual full-context latency may be longer.
-- Largest completed real input is **16,358 tokens**. Synthetic full-capacity success is not full-model 256K quality/latency validation.
+- Largest completed real input is now **32,741 tokens** after the subsequent user-requested 32K test. Synthetic full-capacity success is not full-model 256K quality/latency validation.
 
 Plot tools are isolated in `.venv-gemma-tools`; direct dependencies pinned in `gemma/requirements-tools.txt`. Saved prompt JSONs/hash manifest are authoritative; creating new prompts from modified source changes their contents.
+
+## Subsequent results-page and 32K work
+
+- Consolidated charts/reference: `results/gemma/RESULTS.md`, linked from the root README Results section. Initial overview commit: `5de1d18`.
+- User requested a separate 32K prefill after declining the full 256K run. It completed 32,741 input tokens in 681.607 s (48.035 input tokens/s); TTFT 683.155 s; 128-token continuation 7.653 tokens/s. Exit 0. Source/runtime unchanged.
+- New raw results/progress chart: `results/gemma/dynamic-prefill-32k/`; accompanying sensors: `results/gemma/prefill-32k-sensors/`. The old cancelled 32K stage remains excluded from the earlier thermal report.
+- Runtime maximum: 128 experts/layer, 12.012 GiB total expert capacity. An idealized 153 GB/s / ~2.16 GB of active weights per token gives ~70 tokens/s as a bandwidth-only yardstick. Actual all-resident speed is unmeasured; do not present the estimate as an achieved/expected rate.
+- No real near-256K prompt should be launched without a new request. At the latest 32K rate, it would take ~91 minutes if speed stayed constant, and potentially longer.
+
+- 32K sensor interior window: CPU 15.6% average across cores, GPU 99.1% active, machine-wide. CPU schedules/groups/streams experts; GPU does matrix math, attention and Q8 conversion. CPU offload benefit is unmeasured. 32K cache range was 75–99 slots (the earlier thermal session was 79–99).

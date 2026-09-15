@@ -4,12 +4,13 @@ Reference results for the **M5 MacBook Air, 16 GiB RAM, 8-core GPU**, on AC powe
 The runtime uses Q4 weights, Q8 KV storage, and SSD-backed expert caching.
 The implementation is in commits [`ccfea77`](https://github.com/GraysenGould/local-inference/commit/ccfea77)
 (fixed cache) and [`96cd709`](https://github.com/GraysenGould/local-inference/commit/96cd709)
-(dynamic cache). No new inference runs were performed to create this overview.
+(dynamic cache). The separate 32K run below uses the same runtime.
 
 ## Contents
 
 - [Decode speed](#decode-speed)
 - [Input processing: prefill and first-token latency](#input-processing-prefill-and-first-token-latency)
+- [CPU versus GPU work](#cpu-versus-gpu-work)
 - [Thermals and memory under load](#thermals-and-memory-under-load)
 - [Context memory, including 256K](#context-memory-including-256k)
 - [Maximum expert capacity and possible all-resident speed](#maximum-expert-capacity-and-possible-all-resident-speed)
@@ -43,22 +44,76 @@ do not attribute every difference across all four rows solely to cache capacity.
 | ---: | ---: | ---: | ---: | ---: |
 | 4,069 | **60.980** | 66.727 s | 68.193 s | 21.018 |
 | 16,358 | **49.055** | 333.465 s | 335.226 s | 11.700 |
+| **32,741** | **48.035** | **681.607 s** | **683.155 s** | **7.653** |
 
 Prefill is the work required to process input before generating an answer.
 These fresh-process measurements include lazy expert-file verification and
-cache fills. Time to first token also includes tokenizer/runtime setup. Both
-answers reached their normal end. The longer prompt ran after the laptop warmed,
-so this comparison combines input-length and thermal effects.
+cache fills. Time to first token also includes tokenizer/runtime setup. The 4K and 16K
+answers reached their normal end; the 32K probe stopped at its requested 128
+output tokens. The 16K case began during the warm session, while the separate
+32K run began near 39°C. This comparison combines input-length and thermal effects.
 
-**16,358 input tokens is the largest completed real prompt in these tests.**
+**32,741 input tokens is the largest completed real prompt in these tests.**
 The real near-256K test was not run because of the expected duration. At the
-measured 16K rate, 262,144 input tokens would take **about 89 minutes if the rate
+measured 32K rate, 262,144 input tokens would take **about 91 minutes if the rate
 stayed constant**. Five global-attention layers do increasing work as history
 grows, with roughly quadratic total prompt attention work. A shrinking expert
 cache can add SSD reads, and this Q8 implementation restores history to FP16
 for attention. Actual full-context latency may therefore be longer.
 
-[4K raw result](dynamic-thermal-v2-prefill-4k/result.json) · [16K raw result](dynamic-thermal-v2-prefill-16k/result.json) · [Chart PDF](charts/prefill.pdf)
+[4K raw result](dynamic-thermal-v2-prefill-4k/result.json) · [16K raw result](dynamic-thermal-v2-prefill-16k/result.json) · [32K report and raw result](dynamic-prefill-32k/README.md) · [Chart PDF](charts/prefill.pdf)
+
+### Progress during the 32K run
+
+![Within-run prefill rate, expert capacity, and KV growth](dynamic-prefill-32k/prefill-progress.png)
+
+[Progress chart PDF](dynamic-prefill-32k/prefill-progress.pdf)
+
+## CPU versus GPU work
+
+**The CPU is used, but the main model math runs on the GPU.**
+
+| Processor | Work in this runtime |
+| --- | --- |
+| CPU | Tokenization, Metal command submission, reading GPU routing results, grouping tokens by expert, cache bookkeeping/resizing, and concurrent SSD reads |
+| GPU (Metal) | Weight matrix operations, attention, expert selection scores, shared/routed expert calculations, and Q8 KV packing/unpacking |
+
+During each layer of a 128-token prefill chunk, the runtime waits for GPU routing,
+then the CPU groups token/expert pairs and schedules expert tiles. Expert reads
+can overlap already-submitted GPU work. The CPU does not currently compute a
+portion of the expert matrix multiplications.
+
+![Machine-wide CPU and GPU activity during the 32K run](dynamic-prefill-32k/cpu-gpu-activity.png)
+
+Across **656 sensor samples, 10–670 seconds after the first sensor sample**:
+
+| Sensor | Mean |
+| --- | ---: |
+| CPU active time, averaged across cores | **15.6%** |
+| GPU active time | **99.1%** |
+| CPU reported power | **1.86 W** |
+| GPU reported power | **6.71 W** |
+
+These are machine-wide measurements, including other apps and the OS; they are
+not process CPU utilization. Active time also does not measure arithmetic-unit
+occupancy or distinguish useful computation from memory stalls.
+
+**Effect on prefill:** CPU scheduling and unhidden reads can delay the GPU, but
+this run shows little GPU idle time. Low aggregate CPU activity does not rule
+out a serial CPU bottleneck, although the evidence suggests that adding CPU
+threads alone is unlikely to produce a large gain. Moving some expert math to
+the CPU would require a new implementation and a benchmark: extra parallel
+compute could help, but CPU and GPU share memory bandwidth and the laptop's
+thermal budget, so it could also slow prefill down.
+
+For this runtime, profiling attention, Q8 history restoration, GPU kernels,
+expert-read stalls, and thermal clock changes is a better next step before
+choosing an optimization. No CPU-offload speedup has been measured.
+
+Source inspection: upstream [prefill execution](https://github.com/drumih/turbo-fieldfare/blob/4c6db1e698ea861609109d4bc517410ff302af46/Sources/TurboFieldfare/Runtime/Inference/RealForwardRunner.swift),
+[CPU expert grouping](https://github.com/drumih/turbo-fieldfare/blob/4c6db1e698ea861609109d4bc517410ff302af46/Sources/TurboFieldfare/Kernels/Prefill/MoE/PrefillMoEGrouping.swift),
+and our [Q8 Metal implementation patch](../../gemma/patches/q8-kv-and-fixed-expert-cache.patch).
+[Activity summary](dynamic-prefill-32k/activity-summary.json) · [Chart PDF](dynamic-prefill-32k/cpu-gpu-activity.pdf) · [Raw sensors](prefill-32k-sensors/sensors.jsonl)
 
 ## Thermals and memory under load
 
@@ -157,7 +212,7 @@ Long-context performance cannot be inferred from this short-context calculation.
 - [Fixed-cache complete-answer measurements](README.md)
 - [Dynamic measurement settings, output and sensors](dynamic-thermal-v2/README.md)
 
-The earlier `dynamic-thermal` tuning attempt and cancelled 32K stage are labeled
+The earlier `dynamic-thermal` tuning attempt and the first cancelled 32K stage are labeled
 and excluded. The charts reuse existing records; they do not imply repeated
 trials or measurements at untested input lengths.
 
@@ -165,5 +220,6 @@ Regenerate the overview charts with the isolated plotting environment:
 
 ```sh
 .venv-gemma-tools/bin/python gemma/plot_results.py
+.venv-gemma-tools/bin/python gemma/plot_prefill_run.py dynamic-prefill-32k
 .venv-gemma-tools/bin/python gemma/summarize_thermal.py dynamic-thermal-v2 --plot
 ```

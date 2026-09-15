@@ -1,0 +1,14 @@
+{
+  "peak_cpu_average_c": 87.34709930419922,
+  "peak_gpu_average_c": 99.1168441772461,
+  "initial_temperatures_c": {
+    "cpu_temp_avg": 39.15848159790039,
+    "gpu_temp_avg": 38.722145080566406
+  },
+  "final_temperatures_c": {
+    "cpu_temp_avg": 66.92020416259766,
+    "gpu_temp_avg": 74.52037811279297
+  },
+  "peak_swap_gib": 0.7342529296875,
+  "sensor_samples": 695
+}

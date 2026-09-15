@@ -1,0 +1,12 @@
+{
+  "scope": "machine-wide, not per-process",
+  "window_seconds_from_first_sensor": [
+    10,
+    670
+  ],
+  "samples": 656,
+  "mean_cpu_active_percent": 15.571260066680248,
+  "mean_gpu_active_percent": 99.07309611032649,
+  "mean_cpu_power_w": 1.8621055036783218,
+  "mean_gpu_power_w": 6.710921756378034
+}
