@@ -1,7 +1,10 @@
 """Interactive and one-shot chat against a running server (OpenAI chat completions API)."""
 import json
 import sys
+import time
 import urllib.request
+
+from . import stats
 
 DIM, RESET = ("\033[2m", "\033[0m") if sys.stdout.isatty() else ("", "")
 EFFORTS = ("off", "low", "high", "xhigh")
@@ -19,6 +22,7 @@ def complete(url: str, model: str, messages: list[dict], think: str, verbose: bo
     req = urllib.request.Request(url + "/v1/chat/completions", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     answer, thinking, timings = [], False, None
+    before = stats.read(model)
     with urllib.request.urlopen(req, timeout=3600) as resp:
         for raw in resp:
             line = raw.decode().strip()
@@ -40,10 +44,14 @@ def complete(url: str, model: str, messages: list[dict], think: str, verbose: bo
                     thinking = False
                 answer.append(c)
                 print(c, end="", flush=True)
-    print(RESET if thinking else "")
+    print(RESET if thinking else "", flush=True)
     if verbose and timings:
         print(f"{DIM}prompt: {timings['prompt_n']} tok @ {timings['prompt_per_second']:.1f} tok/s | "
               f"output: {timings['predicted_n']} tok @ {timings['predicted_per_second']:.1f} tok/s{RESET}")
+    if verbose:
+        time.sleep(0.3)  # the server rewrites the counters at most every 250 ms
+    if verbose and (d := stats.delta(before, stats.read(model))):
+        print(f"{DIM}{stats.one_line(d)}{RESET}")
     return "".join(answer)
 
 

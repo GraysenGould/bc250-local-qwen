@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import __version__, chat, models, paths, runtime, server
+from . import __version__, chat, models, paths, runtime, server, stats
 from .registry import MODELS, resolve
 
 
@@ -87,6 +87,16 @@ def cmd_stop(a):
         print(f"Stopped {r.model}")
 
 
+def cmd_stats(a):
+    names = [resolve(a.model).name] if a.model else [r.model for r in server.running()]
+    if not names:
+        raise SystemExit("No models running. Start one with `bc250-local run` or `serve`.")
+    for name in names:
+        s = stats.read(name)
+        print(f"{name}")
+        print(stats.report(s) if s else "  no expert statistics yet (generate some tokens first)")
+
+
 def cmd_rm(a):
     m = resolve(a.model)
     r = server.find(m)
@@ -125,6 +135,11 @@ def cmd_doctor(a):
     commit = runtime.installed_commit()
     built = paths.LLAMA_SERVER.exists()
     line(built, "llama-server", str(paths.LLAMA_SERVER) if built else "not built; run `bc250-local setup`")
+    for patch in runtime.PATCHES:
+        applied = built and subprocess.run(
+            ["git", "-C", str(paths.LLAMA_SRC), "apply", "--reverse", "--check", str(patch)],
+            capture_output=True).returncode == 0
+        line(applied, f"patch {patch.stem}", "applied" if applied else "missing; run `bc250-local setup`")
     if built and commit != runtime.LLAMA_COMMIT:
         line(False, "llama.cpp version", f"{(commit or '?')[:10]} != pinned {runtime.LLAMA_COMMIT[:10]}; "
                                           "run `bc250-local setup`")
@@ -186,6 +201,10 @@ def main(argv=None):
     s = sub.add_parser("stop", help="stop a running model (all if none given)")
     s.add_argument("model", nargs="?")
     s.set_defaults(func=cmd_stop)
+
+    s = sub.add_parser("stats", help="expert hit rate: GPU cache vs RAM vs SSD")
+    s.add_argument("model", nargs="?")
+    s.set_defaults(func=cmd_stats)
 
     s = sub.add_parser("rm", help="delete a downloaded model")
     s.add_argument("model")

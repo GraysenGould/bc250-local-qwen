@@ -1,15 +1,17 @@
 """Start, find and stop llama-server processes."""
 import json
 import os
+import shutil
 import signal
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import models, paths, runtime
+from . import models, paths, runtime, stats
 from .registry import Model
 
 
@@ -26,6 +28,17 @@ class Running:
         return f"http://{self.host}:{self.port}"
 
 
+def _no_swap_prefix() -> list[str]:
+    """Run llama-server in a systemd scope that may not use swap, so the OS never pages it out."""
+    if shutil.which("systemd-run") and os.environ.get("BC250_LOCAL_NO_SCOPE") != "1":
+        probe = subprocess.run(["systemd-run", "--user", "--scope", "--quiet", "-p", "MemorySwapMax=0", "true"],
+                               capture_output=True)
+        if probe.returncode == 0:
+            return ["systemd-run", "--user", "--scope", "--quiet", "-p", "MemorySwapMax=0"]
+    print("warning: could not disable swap for the server (systemd-run --user unavailable)", file=sys.stderr)
+    return []
+
+
 def command(model: Model, host: str, port: int, ctx: int | None, extra: list[str]) -> list[str]:
     s = model.sampling
     cmd = [str(runtime.require_server()), "-m", str(models.model_path(model)),
@@ -37,6 +50,13 @@ def command(model: Model, host: str, port: int, ctx: int | None, extra: list[str
         if key in s:
             cmd += [flag, str(s[key])]
     return cmd + extra
+
+
+def environment(model: Model) -> dict:
+    f = stats.stats_file(model.name)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.unlink(missing_ok=True)
+    return {**os.environ, "LLAMA_MOE_STATS_FILE": str(f)}
 
 
 def _alive(pid: int) -> bool:
@@ -63,7 +83,10 @@ def running() -> list[Running]:
     out = []
     if paths.RUN.exists():
         for f in sorted(paths.RUN.glob("*.json")):
-            r = Running(**json.loads(f.read_text()))
+            try:
+                r = Running(**json.loads(f.read_text()))
+            except (ValueError, TypeError):
+                continue  # not a server record
             if _alive(r.pid):
                 out.append(r)
             else:
@@ -76,10 +99,10 @@ def find(model: Model) -> Running | None:
 
 
 def serve_foreground(model: Model, host: str, port: int, ctx: int | None, extra: list[str]) -> None:
-    cmd = command(model, host, port, ctx, extra)
+    cmd = _no_swap_prefix() + command(model, host, port, ctx, extra)
     print(f"Serving {model.name} at http://{host}:{port}/v1 (OpenAI-compatible). Ctrl+C to stop.",
           flush=True)
-    os.execv(cmd[0], cmd)
+    os.execvpe(cmd[0], cmd, environment(model))
 
 
 def start(model: Model, host: str, port: int, ctx: int | None, extra: list[str],
@@ -94,12 +117,12 @@ def start(model: Model, host: str, port: int, ctx: int | None, extra: list[str],
     if health(f"http://{host}:{port}") is not None:
         raise SystemExit(f"Port {port} is already in use. Pick another with --port.")
 
-    cmd = command(model, host, port, ctx, extra)
+    cmd = _no_swap_prefix() + command(model, host, port, ctx, extra)
     paths.RUN.mkdir(parents=True, exist_ok=True)
     paths.LOGS.mkdir(parents=True, exist_ok=True)
     log = paths.LOGS / f"{model.name}.log"
     with open(log, "wb") as out:
-        proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT,
+        proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, env=environment(model),
                                 stdin=subprocess.DEVNULL, start_new_session=True)
     r = Running(model.name, proc.pid, host, port, str(log))
     (paths.RUN / f"{model.name}.json").write_text(json.dumps(r.__dict__) + "\n")

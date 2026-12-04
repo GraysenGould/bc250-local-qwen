@@ -10,6 +10,8 @@ from . import paths
 LLAMA_REPO = "https://github.com/ggml-org/llama.cpp.git"
 LLAMA_COMMIT = "0570c970176489f4e89d9168822e1b0516a349d0"
 TARGETS = ("llama-server", "llama-bench")
+# Applied in order on top of LLAMA_COMMIT; 0001 adds the expert RAM/SSD hit-rate counters.
+PATCHES = sorted((Path(__file__).parent / "patches").glob("*.patch"))
 
 INSTALL_HINT = """\
 Install the build dependencies, then rerun `bc250-local setup`:
@@ -48,8 +50,11 @@ def setup(commit: str = LLAMA_COMMIT, jobs: int | None = None, clean: bool = Fal
         subprocess.run(["git", "clone", "--filter=blob:none", LLAMA_REPO, src], check=True)
     if installed_commit() != commit:
         subprocess.run(["git", "-C", src, "fetch", "--quiet", "origin"], check=True)
-        subprocess.run(["git", "-C", src, "checkout", "--quiet", commit], check=True)
-    print(f"llama.cpp at {commit[:10]}")
+    # Reset to the pinned commit (dropping earlier patches), then apply ours.
+    subprocess.run(["git", "-C", src, "checkout", "--quiet", "--force", commit], check=True)
+    for patch in PATCHES:
+        subprocess.run(["git", "-C", src, "apply", str(patch)], check=True)
+    print(f"llama.cpp at {commit[:10]} with {len(PATCHES)} patch(es)")
 
     build = str(paths.LLAMA_BUILD)
     if clean and paths.LLAMA_BUILD.exists():

@@ -1,0 +1,446 @@
+diff --git a/src/llama-moe-cache.cpp b/src/llama-moe-cache.cpp
+index db30860ca..5a3090a43 100644
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -17,6 +17,22 @@
+ #include <unordered_map>
+ #include <vector>
+ 
++// bc250-local: SSD-backed expert cache
++#include <atomic>
++#include <cerrno>
++#include <chrono>
++#include <condition_variable>
++#include <fstream>
++#include <mutex>
++#include <sstream>
++#include <string>
++#include <thread>
++#if defined(__linux__)
++#include <fcntl.h>
++#include <sys/mman.h>
++#include <unistd.h>
++#endif
++
+ namespace {
+ 
+ // ClassLRU: one LRU list per frequency class, over the experts of a group of layers
+@@ -361,6 +377,8 @@ struct llama_moe_cache::impl {
+         uint32_t cpu_acc = 0;               // fraction of a miss carried over to the next plan, in 1/65536
+         int32_t n_used = 0;                 // experts selected per token by the graph, set by build_lookup
+         std::vector<ggml_tensor *> experts; // host expert tensors, in the order of the banks
++        std::vector<int>      ssd_fd;       // [experts] O_DIRECT fd of the GGUF that holds the tensor, -1 if unknown
++        std::vector<uint64_t> ssd_off;      // [experts] file offset of expert 0
+         std::vector<std::array<std::vector<float>, LLAMA_MOE_CACHE_SCALE_COUNT>> scales;
+     };
+ 
+@@ -403,6 +421,46 @@ struct llama_moe_cache::impl {
+     // LLAMA_MOE_CACHE_TRACE: the selected experts of each slot lookup, for a simulator of the cache
+     FILE * trace = nullptr;
+ 
++    // ---- bc250-local: the SSD is the backing store of the cache ----
++    // Cache misses are read with O_DIRECT from the GGUF into a pinned staging buffer and uploaded to the bank.
++    // The mmapped host experts are never read, so the page cache and swap play no part in which experts are hot:
++    // only the cache's own frequency/recency policy decides that.
++    bool ssd_enabled = false;
++    size_t ssd_align = 4096;
++    std::unordered_map<std::string, int> ssd_fds;
++    uint8_t * staging = nullptr;
++    size_t staging_size = 0;
++
++    struct read_job {
++        int fd;
++        uint64_t off;   // aligned file offset
++        size_t len;     // aligned length
++        uint8_t * dst;  // aligned destination in staging
++        const uint8_t * data; // the expert inside dst
++    };
++    std::vector<read_job> jobs;
++    std::vector<std::thread> workers;
++    std::mutex pool_mtx;
++    std::condition_variable pool_cv;
++    std::condition_variable pool_done_cv;
++    uint64_t pool_gen = 0;
++    bool pool_quit = false;
++    std::atomic<size_t> job_next{0};
++    std::atomic<size_t> job_done{0};
++    std::atomic<int> job_err{0};
++    int pool_active = 0; // workers inside do_jobs, guarded by pool_mtx
++
++    struct ssd_stats {
++        size_t fetches  = 0; // experts read from the SSD
++        size_t bytes    = 0; // bytes read (aligned)
++        size_t read_us  = 0; // wall time spent waiting for reads
++        size_t fallback = 0; // misses served from the mmapped host experts (should stay 0)
++    };
++    ssd_stats ssd;
++    mutable std::atomic<size_t> bypass{0}; // lookups of cached layers that skipped the cache (large batches)
++    std::string stats_path;                // LLAMA_MOE_STATS_FILE: JSON counters
++    int64_t stats_written_us = 0;
++
+     // slot maps in host memory
+     ggml_context_ptr ctx_host;
+     ggml_backend_buffer_ptr buf_host;
+@@ -548,6 +606,14 @@ struct llama_moe_cache::impl {
+             while (g.n_slots < max_slots && alloc_size(g, g.n_slots + 1) <= budget) {
+                 g.n_slots++;
+             }
++            // bc250-local: a group must hold the experts of a full ubatch of one layer, otherwise prompt batches
++            // skip the cache and read the mmapped experts (e.g. a small group such as an MTP layer with its own types)
++            const int32_t min_slots = (int32_t) std::min<int64_t>(max_slots, max_batch*n_expert_used);
++            if (g.n_slots >= n_expert_used && g.n_slots < min_slots) {
++                LLAMA_LOG_INFO("%s: raising %zu-layer group from %d to %d slots so full batches stay in the cache\n",
++                    __func__, g.layers.size(), g.n_slots, min_slots);
++                g.n_slots = min_slots;
++            }
+             if (g.n_slots < n_expert_used) {
+                 LLAMA_LOG_WARN("%s: MoE cache budget is too small for %zu layers, they are not cached\n", __func__, g.layers.size());
+                 g.n_slots = 0;
+@@ -727,6 +793,220 @@ struct llama_moe_cache::impl {
+                 }
+             }
+         }
++
++        if (const char * path = getenv("LLAMA_MOE_STATS_FILE"); path != nullptr && *path != '\0') {
++            stats_path = path;
++        }
++        if (!no_alloc) {
++            init_ssd();
++        }
++    }
++
++    // find the file and offset behind each mmapped host expert tensor, and drop their pages from memory
++    void init_ssd() {
++#if defined(__linux__)
++        struct region { uintptr_t start, end; uint64_t off; std::string path; };
++        std::vector<region> regions;
++        {
++            std::ifstream maps("/proc/self/maps");
++            std::string line;
++            while (std::getline(maps, line)) {
++                std::istringstream ss(line);
++                std::string range, perms, off, dev, inode, path;
++                ss >> range >> perms >> off >> dev >> inode;
++                std::getline(ss >> std::ws, path);
++                if (path.empty() || path[0] != '/') {
++                    continue;
++                }
++                const size_t dash = range.find('-');
++                regions.push_back({ std::stoull(range.substr(0, dash), nullptr, 16), std::stoull(range.substr(dash + 1), nullptr, 16),
++                                    std::stoull(off, nullptr, 16), path });
++            }
++        }
++        const size_t page = (size_t) sysconf(_SC_PAGESIZE);
++        size_t n_tensors = 0, n_found = 0, dropped = 0;
++        std::unordered_map<std::string, int> buffered_fds;
++        for (layer & l : layers) {
++            if (l.ig < 0) {
++                continue;
++            }
++            l.ssd_fd.assign(l.experts.size(), -1);
++            l.ssd_off.assign(l.experts.size(), 0);
++            for (size_t ip = 0; ip < l.experts.size(); ++ip) {
++                const ggml_tensor * w = l.experts[ip];
++                const uintptr_t a = (uintptr_t) w->data;
++                n_tensors++;
++                const auto r = std::find_if(regions.begin(), regions.end(), [&](const region & r) { return a >= r.start && a < r.end; });
++                if (r == regions.end() || a + ggml_nbytes(w) > r->end) {
++                    continue;
++                }
++                auto fd_it = ssd_fds.find(r->path);
++                if (fd_it == ssd_fds.end()) {
++                    const int fd = open(r->path.c_str(), O_RDONLY | O_DIRECT | O_CLOEXEC);
++                    if (fd < 0) {
++                        LLAMA_LOG_WARN("llama_moe_cache: cannot open %s with O_DIRECT\n", r->path.c_str());
++                        continue;
++                    }
++                    fd_it = ssd_fds.emplace(r->path, fd).first;
++                    buffered_fds.emplace(r->path, open(r->path.c_str(), O_RDONLY | O_CLOEXEC));
++                }
++                l.ssd_fd[ip]  = fd_it->second;
++                l.ssd_off[ip] = r->off + (a - r->start);
++                n_found++;
++
++                // the experts are only ever read through O_DIRECT now: release their mapped and cached pages
++                const uintptr_t ps = a & ~(uintptr_t) (page - 1);
++                const uintptr_t pe = (a + ggml_nbytes(w)) & ~(uintptr_t) (page - 1);
++                if (pe > ps) {
++                    madvise((void *) ps, pe - ps, MADV_DONTNEED);
++                    madvise((void *) ps, pe - ps, MADV_RANDOM);
++                }
++                if (int bfd = buffered_fds[r->path]; bfd >= 0) {
++                    posix_fadvise(bfd, l.ssd_off[ip], ggml_nbytes(w), POSIX_FADV_DONTNEED);
++                }
++                dropped += ggml_nbytes(w);
++            }
++        }
++        for (auto & [_, fd] : buffered_fds) {
++            if (fd >= 0) {
++                close(fd);
++            }
++        }
++        ssd_enabled = n_tensors > 0 && n_found == n_tensors;
++        if (!ssd_enabled) {
++            LLAMA_LOG_WARN("llama_moe_cache: SSD backing store disabled, %zu of %zu expert tensors are not mmapped from a file\n",
++                n_tensors - n_found, n_tensors);
++            return;
++        }
++        const unsigned n_threads = std::max(1u, std::min(8u, std::thread::hardware_concurrency()));
++        for (unsigned i = 1; i < n_threads; ++i) {
++            workers.emplace_back([this] { worker(); });
++        }
++        LLAMA_LOG_INFO("llama_moe_cache: SSD backing store: %zu expert tensors read with O_DIRECT by %u threads, %.2f MiB released from memory\n",
++            n_found, n_threads, dropped/1024.0/1024.0);
++#endif
++    }
++
++    void do_jobs() {
++#if defined(__linux__)
++        for (size_t i; (i = job_next.fetch_add(1)) < jobs.size(); ) {
++            const read_job & j = jobs[i];
++            size_t got = 0;
++            while (got < j.len) {
++                const ssize_t n = pread(j.fd, j.dst + got, j.len - got, j.off + got);
++                if (n < 0) {
++                    if (errno == EINTR) {
++                        continue;
++                    }
++                    job_err = errno;
++                    break;
++                }
++                if (n == 0) {
++                    break; // EOF: the aligned tail past the end of the file
++                }
++                got += n;
++            }
++            if (job_done.fetch_add(1) + 1 == jobs.size()) {
++                std::lock_guard<std::mutex> lock(pool_mtx);
++                pool_done_cv.notify_all();
++            }
++        }
++#endif
++    }
++
++    void worker() {
++        uint64_t seen = 0;
++        for (;;) {
++            {
++                std::unique_lock<std::mutex> lock(pool_mtx);
++                pool_cv.wait(lock, [&] { return pool_quit || pool_gen != seen; });
++                if (pool_quit) {
++                    return;
++                }
++                seen = pool_gen;
++                pool_active++;
++            }
++            do_jobs();
++            {
++                std::lock_guard<std::mutex> lock(pool_mtx);
++                pool_active--;
++            }
++            pool_done_cv.notify_all();
++        }
++    }
++
++    void run_jobs() {
++        job_next = 0;
++        job_done = 0;
++        job_err  = 0;
++        if (jobs.size() > 1 && !workers.empty()) {
++            {
++                std::lock_guard<std::mutex> lock(pool_mtx);
++                pool_gen++;
++            }
++            pool_cv.notify_all();
++        }
++        do_jobs();
++        std::unique_lock<std::mutex> lock(pool_mtx);
++        // also wait for idle workers, so none of them reads jobs while the next call rebuilds it
++        pool_done_cv.wait(lock, [&] { return job_done.load() >= jobs.size() && pool_active == 0; });
++        if (job_err != 0) {
++            GGML_ABORT("llama_moe_cache: reading experts from the SSD failed: %s", strerror(job_err));
++        }
++    }
++
++    // O_DIRECT cannot read into GPU-mapped memory, so the staging buffer is ordinary page-aligned memory.
++    // It is mlocked when the limit allows; bc250-local also runs the server in a scope without swap.
++    void ensure_staging(ggml_backend_t backend, size_t size) {
++        GGML_UNUSED(backend);
++        if (size <= staging_size) {
++            return;
++        }
++        size = std::max(size, 2*staging_size);
++        if (staging != nullptr) {
++#if defined(__linux__)
++            munlock(staging, staging_size);
++#endif
++            free(staging);
++            staging = nullptr;
++        }
++        if (posix_memalign((void **) &staging, ssd_align, size) != 0) {
++            GGML_ABORT("llama_moe_cache: failed to allocate %zu bytes of staging memory", size);
++        }
++        staging_size = size;
++#if defined(__linux__)
++        mlock(staging, staging_size);
++#endif
++    }
++
++    void write_stats(bool force) {
++        if (stats_path.empty()) {
++            return;
++        }
++        const int64_t now = ggml_time_us();
++        if (!force && now - stats_written_us < 250000) {
++            return;
++        }
++        stats_written_us = now;
++        const std::string tmp = stats_path + ".tmp";
++        FILE * f = fopen(tmp.c_str(), "w");
++        if (f == nullptr) {
++            return;
++        }
++        fprintf(f, "{\"cache_hits\": %zu, \"ssd_fetches\": %zu, \"ssd_bytes\": %zu, \"ssd_read_us\": %zu, "
++                   "\"fallback\": %zu, \"bypass\": %zu, \"cache_bytes\": %zu, \"ssd_enabled\": %s}\n",
++                stats_small.hits + stats_large.hits, ssd.fetches, ssd.bytes, ssd.read_us,
++                ssd.fallback, bypass.load(), cache_bytes(), ssd_enabled ? "true" : "false");
++        fclose(f);
++        rename(tmp.c_str(), stats_path.c_str());
++    }
++
++    size_t cache_bytes() const {
++        size_t n = 0;
++        for (const device & d : devices) {
++            n += d.buf_size;
++        }
++        return n;
+     }
+ 
+     // the device that caches layer il
+@@ -774,6 +1054,19 @@ struct llama_moe_cache::impl {
+ 
+     ~impl() {
+         log_stats();
++        write_stats(true);
++        {
++            std::lock_guard<std::mutex> lock(pool_mtx);
++            pool_quit = true;
++        }
++        pool_cv.notify_all();
++        for (auto & w : workers) {
++            w.join();
++        }
++        for (auto & [_, fd] : ssd_fds) {
++            close(fd);
++        }
++        free(staging);
+         if (trace != nullptr) {
+             fclose(trace);
+         }
+@@ -789,6 +1082,10 @@ struct llama_moe_cache::impl {
+ 
+         // large batches use most experts of a layer, so they gain little from the cache and would evict the experts used in generation
+         if (n_tokens == 0 || n_tokens > max_batch || std::min(n_tokens*n_expert_used, l.slot_map->ne[1]) > groups[l.ig].n_slots) {
++            if (n_tokens > 0 && bypass++ < 20) { // a layer with no tokens to compute reads nothing
++                LLAMA_LOG_WARN("llama_moe_cache: layer %d bypasses the cache: n_tokens = %lld, experts = %lld, slots = %d\n",
++                    il, (long long) n_tokens, (long long) n_expert_used, groups[l.ig].n_slots);
++            }
+             return nullptr;
+         }
+         GGML_ASSERT(!cpu_part || l.slot_map_cpu != nullptr);
+@@ -933,8 +1230,51 @@ struct llama_moe_cache::impl {
+             }
+         }
+ 
+-        // upload the missing experts, consecutive experts going to consecutive slots are uploaded together
+         size_t bytes = 0;
++        const bool from_ssd = ssd_enabled && !l.ssd_fd.empty();
++        if (from_ssd && !fills.empty()) {
++            // read every missing expert of every tensor from the SSD in parallel, then upload them
++            size_t need = 0;
++            for (size_t ip = 0; ip < l.experts.size(); ++ip) {
++                const size_t expert_size = l.experts[ip]->nb[2];
++                for (const auto & f : fills) {
++                    const uint64_t off = l.ssd_off[ip] + (uint64_t) f.expert*expert_size;
++                    const uint64_t a0  = off & ~(uint64_t) (ssd_align - 1);
++                    const uint64_t a1  = (off + expert_size + ssd_align - 1) & ~(uint64_t) (ssd_align - 1);
++                    need += a1 - a0;
++                }
++            }
++            ensure_staging(backend, need);
++            jobs.clear();
++            size_t pos = 0;
++            for (size_t ip = 0; ip < l.experts.size(); ++ip) {
++                const size_t expert_size = l.experts[ip]->nb[2];
++                for (const auto & f : fills) {
++                    const uint64_t off = l.ssd_off[ip] + (uint64_t) f.expert*expert_size;
++                    const uint64_t a0  = off & ~(uint64_t) (ssd_align - 1);
++                    const uint64_t a1  = (off + expert_size + ssd_align - 1) & ~(uint64_t) (ssd_align - 1);
++                    jobs.push_back({ l.ssd_fd[ip], a0, (size_t) (a1 - a0), staging + pos, staging + pos + (off - a0) });
++                    pos += a1 - a0;
++                }
++            }
++            const auto t0 = std::chrono::steady_clock::now();
++            run_jobs();
++            ssd.read_us += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count();
++            ssd.fetches += fills.size();
++            ssd.bytes   += pos;
++
++            size_t ij = 0;
++            for (size_t ip = 0; ip < l.experts.size(); ++ip) {
++                ggml_tensor * bank = g.banks[ip];
++                const size_t expert_size = l.experts[ip]->nb[2];
++                for (const auto & f : fills) {
++                    ggml_backend_tensor_set_async(backend, bank, jobs[ij++].data, f.slot*expert_size, expert_size);
++                    bytes += expert_size;
++                }
++            }
++        }
++
++        // the per-expert scales are small and already in RAM; without the SSD store, the experts come from the host tensors
+         for (size_t ip = 0; ip < l.experts.size(); ++ip) {
+             const ggml_tensor * w    = l.experts[ip];
+             ggml_tensor       * bank = g.banks[ip];
+@@ -944,8 +1284,10 @@ struct llama_moe_cache::impl {
+                 while (i + n < fills.size() && fills[i + n].expert == fills[i].expert + (int32_t) n && fills[i + n].slot == fills[i].slot + (int32_t) n) {
+                     n++;
+                 }
+-                ggml_backend_tensor_set_async(backend, bank, (const uint8_t *) w->data + fills[i].expert*expert_size, fills[i].slot*expert_size, n*expert_size);
+-                bytes += n*expert_size;
++                if (!from_ssd) {
++                    ggml_backend_tensor_set_async(backend, bank, (const uint8_t *) w->data + fills[i].expert*expert_size, fills[i].slot*expert_size, n*expert_size);
++                    bytes += n*expert_size;
++                }
+                 for (int k = 0; k < LLAMA_MOE_CACHE_SCALE_COUNT; ++k) {
+                     if (ggml_tensor * scale_bank = g.scale_banks[ip][k]) {
+                         const int64_t rows = g.scale_rows[ip][k];
+@@ -957,12 +1299,17 @@ struct llama_moe_cache::impl {
+                 i += n;
+             }
+         }
++        if (!from_ssd) {
++            ssd.fallback += fills.size();
++        }
++        ssd.fallback += cpu.size(); // computed on the CPU from the mmapped experts
+ 
+         stats & st = ids.size() <= (size_t) 8*n_expert_used ? stats_small : stats_large;
+         st.hits   += n_hit;
+         st.misses += fills.size() + cpu.size();
+         st.cpu    += cpu.size();
+         st.bytes  += bytes;
++        write_stats(false);
+ 
+         // the next copy synchronizes the backend before it changes the slot map again
+         ggml_backend_tensor_set_async(backend, dst, l.slot_map->data, 0, ggml_nbytes(l.slot_map));
+@@ -980,6 +1327,11 @@ struct llama_moe_cache::impl {
+                 name, st.hits, st.misses, st.cpu, 100.0*st.hits/n, st.bytes/1024.0/1024.0);
+         };
+         log("ubatch <= 8", stats_small);
++        if (ssd.fetches > 0) {
++            LLAMA_LOG_INFO("llama_moe_cache: SSD: %zu experts fetched, %.2f MiB in %.2f s (%.1f MiB/s), %zu fallbacks, %zu bypassed lookups\n",
++                ssd.fetches, ssd.bytes/1024.0/1024.0, ssd.read_us/1e6, ssd.read_us ? ssd.bytes/1024.0/1024.0/(ssd.read_us/1e6) : 0.0,
++                ssd.fallback, bypass.load());
++        }
+         log("ubatch  > 8", stats_large);
+         if (stats_copy.hits > 0) {
+             LLAMA_LOG_INFO("llama_moe_cache: large batches: %zu experts copied from the cache, %.2f MiB\n", stats_copy.hits, stats_copy.bytes/1024.0/1024.0);
