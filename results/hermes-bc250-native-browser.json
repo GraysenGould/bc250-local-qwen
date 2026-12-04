@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "url": "https://example.org/",
+  "title": "Example Domain",
+  "stealth_warning": "Running WITHOUT residential proxies. Bot detection may be more aggressive. Consider upgrading Browserbase plan for proxy support.",
+  "stealth_features": [
+    "cdp_override"
+  ],
+  "snapshot": "- heading \"Example Domain\" [level=1, ref=e1]\n- paragraph\n  - link \"Learn more\" [ref=e2]",
+  "element_count": 2
+}

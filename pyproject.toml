@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bc250-local"
+version = "0.1.0"
+description = "Run large MoE models on an AMD BC-250 with llama.cpp/Vulkan, streaming experts from SSD"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["huggingface_hub>=0.30"]
+
+[project.scripts]
+bc250-local = "bc250_local.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

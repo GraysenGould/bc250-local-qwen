@@ -1,0 +1,8 @@
+{
+  "service_active": true,
+  "cdp": "http://127.0.0.1:9222",
+  "url": "https://example.com/",
+  "title": "Example Domain",
+  "passed": true,
+  "restart_fix": "Removed stale Chromium singleton links only after checking that recorded PID and profile browser processes were gone."
+}

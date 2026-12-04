@@ -1,0 +1,42 @@
+{
+  "date": "2026-09-14",
+  "hardware": "AMD BC-250",
+  "backend": "Vulkan RADV GFX1013",
+  "mesa": "26.1.6",
+  "kernel": "6.19.10-300.fc44.x86_64",
+  "llama_commit": "7cf1c54a96d4e950ffa614b94babf762803a8de7",
+  "patch": "patches/llama-bc250-lossy.patch",
+  "target_repo": "unsloth/Qwen3.5-9B-GGUF",
+  "target_revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+  "target_file": "Qwen3.5-9B-Q4_K_M.gguf",
+  "target_sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+  "draft_repo": "Anbeeld/Qwen3.5-9B-DFlash-GGUF",
+  "draft_revision": "9bb5f9196eee5804fb7dd5c597726543989ee09f",
+  "draft_file": "qwen35-9b-dflash-Q4_K_M.gguf",
+  "draft_sha256": "56bf9df07d6f8b140c818d387d4758530bee1ba18f10d54982dba602471035e7",
+  "original_draft_repo": "z-lab/Qwen3.5-9B-DFlash",
+  "quality_gate": "held-out HumanEval passes >= 0.9 * matched AR passes (relative)",
+  "dev_tasks": 16,
+  "heldout_tasks": 148,
+  "split_seed": 20260914,
+  "max_tokens": 512,
+  "thinking": false,
+  "temperature": 0,
+  "sandbox": "rootless Podman; network none; read-only; no host mounts; nobody; capabilities dropped; pids 1; 256 MB; CPU/time limits",
+  "thermal_or_battery_monitoring": false,
+  "vulkan_patch": "patches/llama-bc250-vulkan-columns.patch",
+  "vulkan_default_vector_columns": 8,
+  "vulkan_optional_vector_columns": 16,
+  "benchmark_python": "3.14.6",
+  "scoring_python": "3.12",
+  "c_compiler": "GCC 16.1.1",
+  "cpp_compiler": "GCC 16.2.1",
+  "vulkan_patch_built_between_screen_rows": [
+    33,
+    34
+  ],
+  "final_patch_sha256": {
+    "patches/llama-bc250-lossy.patch": "070534c5f2801868eae3ab51a685e6ec428aa19930df3714b769eab3e88bcb3c",
+    "patches/llama-bc250-vulkan-columns.patch": "f76fbd2f4b1fc1527cbf81800a23f31bdf498cd0ec2366a02f7cee539e82ab4a"
+  }
+}

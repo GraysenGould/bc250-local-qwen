@@ -1,0 +1,57 @@
+diff --git a/common/sampling.cpp b/common/sampling.cpp
+index 06dea1e..e636289 100644
+--- a/common/sampling.cpp
++++ b/common/sampling.cpp
+@@ -12,6 +12,7 @@
+ #include <climits>
+ #include <cmath>
+ #include <cstring>
++#include <cstdlib>
+ #include <unordered_map>
+ #include <vector>
+ 
+@@ -683,7 +684,43 @@ std::vector<llama_token> common_sampler_sample_and_accept_n(struct common_sample
+ 
+     size_t i = 0;
+     for (; i < draft.size(); i++) {
+-        const llama_token id = common_sampler_sample(gsmpl, ctx, idxs[i], grammar_first);
++        llama_token id = common_sampler_sample(gsmpl, ctx, idxs[i], grammar_first);
++
++        // BC-250 experimental greedy logit-gap verifier; unset/zero stays strict.
++        static const float gap = []() {
++            const char * value = std::getenv("BC250_LOSSY_GAP");
++            if (!value) { return 0.0f; }
++            char * end = nullptr;
++            const float parsed = std::strtof(value, &end);
++            if (end == value || *end || !std::isfinite(parsed) || parsed < 0) {
++                throw std::runtime_error("Invalid BC250_LOSSY_GAP");
++            }
++            return parsed;
++        }();
++        if (gap > 0) {
++            if (gsmpl->params.temp != 0 || gsmpl->grmr || gsmpl->rbudget ||
++                gsmpl->params.penalty_repeat != 1.0f ||
++                gsmpl->params.penalty_freq != 0 || gsmpl->params.penalty_present != 0 ||
++                !gsmpl->params.logit_bias.empty()) {
++                throw std::runtime_error("BC250 lossy requires plain greedy sampling without grammar");
++            }
++            const auto * vocab = llama_model_get_vocab(llama_get_model(ctx));
++            const llama_token proposed = draft[i];
++            const auto protected_token = [&](llama_token t) {
++                return t < 0 || t >= llama_vocab_n_tokens(vocab) ||
++                    llama_vocab_is_eog(vocab, t) ||
++                    (llama_vocab_get_attr(vocab, t) & (LLAMA_TOKEN_ATTR_CONTROL | LLAMA_TOKEN_ATTR_UNKNOWN));
++            };
++            if (proposed != id && !protected_token(proposed) && !protected_token(id)) {
++                const float * logits = llama_get_logits_ith(ctx, idxs[i]);
++                if (!logits) { throw std::runtime_error("BC250 lossy needs target logits on CPU"); }
++                const float regret = logits[id] - logits[proposed];
++                if (std::isfinite(regret) && regret >= 0 && regret <= gap) {
++                    id = proposed;
++                    LOG_INF("BC250_RELAXED regret=%.6f\n", regret);
++                }
++            }
++        }
+ 
+         common_sampler_accept(gsmpl, id, true);
+ 

@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "exit_code": 0,
+  "output": "{'url': 'https://example.com/', 'title': 'Example Domain', 'w': 780, 'h': 437, 'sx': 0, 'sy': 0, 'pw': 780, 'ph': 437}\n",
+  "workspace": "/home/ggould/.hermes/cache/browser-use/workspace/bc250-integration-smoke",
+  "stderr": "[browser-harness] update available: 0.1.8 -> 0.1.13\n[browser-harness] agents: run `browser-harness --update -y` to upgrade and restart the daemon"
+}

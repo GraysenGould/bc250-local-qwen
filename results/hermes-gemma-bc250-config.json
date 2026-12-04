@@ -1,0 +1,7 @@
+{
+  "model": "gemma-4-26b-a4b",
+  "context": 65536,
+  "compression_trigger": 32768,
+  "configured_max_tokens": 8192,
+  "scope": "Configuration resolution and short file/terminal task only."
+}

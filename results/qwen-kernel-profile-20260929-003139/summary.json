@@ -1,0 +1,11 @@
+[
+  {
+    "case": "b8-control",
+    "batch": 8,
+    "profile": false,
+    "vector_cols": 8,
+    "aggregate_decode_tokens_per_second": 94.335209206935,
+    "output_tokens_per_second": 48.994135775622794,
+    "wall_seconds": 41.800921020000715
+  }
+]

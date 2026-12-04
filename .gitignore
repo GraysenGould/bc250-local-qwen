@@ -1,11 +1,13 @@
 .venv*/
 __pycache__/
 *.py[cod]
-.DS_Store
+*.egg-info/
+build/
+dist/
 models/
+.runtime/
 .env
 .env.*
 *.log
 *.pem
 *.key
-.gemma-runtime/

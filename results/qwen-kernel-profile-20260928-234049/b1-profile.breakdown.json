@@ -1,0 +1,172 @@
+{
+  "case": "b1-profile",
+  "batch": 1,
+  "graphs": 215,
+  "mean_gpu_graph_ms": 19.549951627906974,
+  "median_gpu_graph_ms": 19.547099999999997,
+  "instrumented_decode_tokens_per_second": 44.77402667519841,
+  "groups": {
+    "feed_forward_weight_matrices": {
+      "mean_ms": 9.196618418604647,
+      "percent": 47.041642831876615
+    },
+    "other_weight_matrices": {
+      "mean_ms": 4.708153116279065,
+      "percent": 24.08268422290271
+    },
+    "other_operations": {
+      "mean_ms": 2.7059607441860405,
+      "percent": 13.841265675171092
+    },
+    "vocabulary_projection": {
+      "mean_ms": 2.2383423255813946,
+      "percent": 11.449349687322126
+    },
+    "gated_delta_and_convolution": {
+      "mean_ms": 0.4583497674418602,
+      "percent": 2.3445058901709994
+    },
+    "flash_attention": {
+      "mean_ms": 0.2425257674418605,
+      "percent": 1.2405440793810567
+    }
+  },
+  "operations": {
+    "MUL_MAT_VEC q4_K m=12288 n=1 k=4096": {
+      "mean_ms": 5.817727999999999,
+      "percent": 29.7582731186678
+    },
+    "MUL_MAT_VEC q6_K m=248320 n=1 k=4096": {
+      "mean_ms": 2.2383423255813946,
+      "percent": 11.449349687322126
+    },
+    "MUL_MAT_ADD MUL_MAT_VEC q6_K m=4096 n=1 k=12288": {
+      "mean_ms": 1.907167441860465,
+      "percent": 9.75535632087212
+    },
+    "MUL_MAT_VEC q5_K m=8192 n=1 k=4096": {
+      "mean_ms": 1.6951616744186049,
+      "percent": 8.6709251597268
+    },
+    "MUL_MAT_ADD MUL_MAT_VEC q4_K m=4096 n=1 k=12288": {
+      "mean_ms": 1.4717229767441873,
+      "percent": 7.5280133923367165
+    },
+    "MUL_MAT_VEC q4_K m=4096 n=1 k=4096": {
+      "mean_ms": 0.9059586976744187,
+      "percent": 4.6340713006225025
+    },
+    "MUL_MAT_VEC q5_K m=4096 n=1 k=4096": {
+      "mean_ms": 0.9048433488372093,
+      "percent": 4.628366177364717
+    },
+    "RMS_NORM_MUL RMS_NORM(4096,1,1,1)": {
+      "mean_ms": 0.5871518139534884,
+      "percent": 3.0033415178140217
+    },
+    "MUL_MAT_VEC q4_K m=8192 n=1 k=4096": {
+      "mean_ms": 0.4989475348837211,
+      "percent": 2.5521676185197735
+    },
+    "GET_ROWS": {
+      "mean_ms": 0.4218770232558141,
+      "percent": 2.157944077230335
+    },
+    "CPY": {
+      "mean_ms": 0.3705099534883721,
+      "percent": 1.8951962671840075
+    },
+    "GATED_DELTA_NET": {
+      "mean_ms": 0.3645882790697673,
+      "percent": 1.8649062975139459
+    },
+    "MUL_MAT_ADD MUL_MAT_VEC q4_K m=4096 n=1 k=4096": {
+      "mean_ms": 0.2704427906976745,
+      "percent": 1.38334250562352
+    },
+    "FLASH_ATTN_EXT dst(256,16,1,1),  q(256,1,16,1),  k(256,768,4,1),  v(256,768,4,1),  m(768,1,1,1)": {
+      "mean_ms": 0.2425257674418605,
+      "percent": 1.2405440793810567
+    },
+    "MUL_MAT_VEC q8_0 m=32 n=1 k=4096": {
+      "mean_ms": 0.22970139534883738,
+      "percent": 1.1749461058560648
+    },
+    "RMS_NORM(128,16,1,1)": {
+      "mean_ms": 0.21791386046511618,
+      "percent": 1.1146516605905594
+    },
+    "RMS_NORM_MUL RMS_NORM(128,32,1,1)": {
+      "mean_ms": 0.1739735813953489,
+      "percent": 0.8898926437598279
+    },
+    "SCALE": {
+      "mean_ms": 0.1725088372093024,
+      "percent": 0.8824003275949346
+    },
+    "ADD": {
+      "mean_ms": 0.14792223255813952,
+      "percent": 0.7566373327849308
+    },
+    "MUL_MAT_VEC q4_K m=1024 n=1 k=4096": {
+      "mean_ms": 0.13239144186046514,
+      "percent": 0.6771957515817087
+    },
+    "CONCAT": {
+      "mean_ms": 0.10209265116279079,
+      "percent": 0.5222143415283778
+    },
+    "GLU": {
+      "mean_ms": 0.09732483720930234,
+      "percent": 0.49782648602758695
+    },
+    "SSM_CONV_SILU SSM_CONV": {
+      "mean_ms": 0.09376148837209303,
+      "percent": 0.4795995926570544
+    },
+    "SILU_MUL SILU": {
+      "mean_ms": 0.08153525581395347,
+      "percent": 0.41706116396505205
+    },
+    "MUL_MAT_VEC q6_K m=1024 n=1 k=4096": {
+      "mean_ms": 0.07070623255813957,
+      "percent": 0.36166960360765565
+    },
+    "SOFTPLUS_MUL SOFTPLUS": {
+      "mean_ms": 0.06631906976744194,
+      "percent": 0.3392288176957606
+    },
+    "SIGMOID": {
+      "mean_ms": 0.06538641860465115,
+      "percent": 0.33445821170889234
+    },
+    "ROPE_VIEW_SET_ROWS ROPE": {
+      "mean_ms": 0.032825302325581465,
+      "percent": 0.16790477516437596
+    },
+    "RMS_NORM_MUL RMS_NORM(256,16,1,1)": {
+      "mean_ms": 0.032521302325581376,
+      "percent": 0.16634978410462245
+    },
+    "RMS_NORM_MUL RMS_NORM(256,4,1,1)": {
+      "mean_ms": 0.03217562790697669,
+      "percent": 0.16458162413582106
+    },
+    "ROPE": {
+      "mean_ms": 0.029197395348837148,
+      "percent": 0.14934766031420116
+    },
+    "SIGMOID_MUL SIGMOID": {
+      "mean_ms": 0.027314046511627853,
+      "percent": 0.13971413858967233
+    },
+    "SET_ROWS": {
+      "mean_ms": 0.024082232558139502,
+      "percent": 0.12318308002237116
+    },
+    "CONT": {
+      "mean_ms": 0.02332930232558136,
+      "percent": 0.11933176495577345
+    }
+  }
+}

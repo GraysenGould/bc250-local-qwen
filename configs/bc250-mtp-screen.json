@@ -1,0 +1,26 @@
+[
+  {
+    "name": "mtp-b1-strict",
+    "spec": "draft-mtp",
+    "block": 1,
+    "model": "models/Qwen3.5-9B-Q4_K_M-with-MTP.gguf"
+  },
+  {
+    "name": "mtp-b2-strict",
+    "spec": "draft-mtp",
+    "block": 2,
+    "model": "models/Qwen3.5-9B-Q4_K_M-with-MTP.gguf"
+  },
+  {
+    "name": "mtp-b3-strict",
+    "spec": "draft-mtp",
+    "block": 3,
+    "model": "models/Qwen3.5-9B-Q4_K_M-with-MTP.gguf"
+  },
+  {
+    "name": "mtp-b4-strict",
+    "spec": "draft-mtp",
+    "block": 4,
+    "model": "models/Qwen3.5-9B-Q4_K_M-with-MTP.gguf"
+  }
+]

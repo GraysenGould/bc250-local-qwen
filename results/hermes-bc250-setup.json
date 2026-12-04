@@ -1,0 +1,39 @@
+{
+  "verified_at": "2026-09-14T21:46:23.803541-04:00",
+  "model": {
+    "default": "qwen3.5-9b-dflash-lossless",
+    "provider": "custom",
+    "base_url": "http://127.0.0.1:8092/v1",
+    "context_length": 65536,
+    "max_tokens": 8192
+  },
+  "browser": {
+    "backend": "off",
+    "inactivity_timeout": 120,
+    "cdp_url": "http://127.0.0.1:9222"
+  },
+  "compression_trigger": 32768,
+  "services": {
+    "qwen-bc250-hermes": {
+      "active": "active",
+      "enabled": "enabled"
+    },
+    "hermes-browser": {
+      "active": "active",
+      "enabled": "enabled"
+    },
+    "hermes-gateway": {
+      "active": "active",
+      "enabled": "enabled"
+    }
+  },
+  "gateway_state": "running",
+  "agent_session": "20260914_214352_3e761a",
+  "agent_tool_calls": 2,
+  "agent_api_calls": 2,
+  "context_test": "hermes-bc250-context.json",
+  "compression_test": "hermes-bc250-compression.json",
+  "code_execution_test": "hermes-bc250-code-execution.json",
+  "lossy_gap": 0,
+  "draft_tokens": 4
+}

@@ -1,0 +1,86 @@
+Sep 15 21:43:45 linux systemd[1155]: Stopping gemma-bc250-hermes.service - Gemma 4 26B-A4B for Hermes (BC-250 Vulkan, 64K, Q8 KV)...
+Sep 15 21:43:45 linux serve-gemma-bc250-hermes.sh[1767020]: 5.02.067.496 I srv    operator(): operator(): cleaning up before exit...
+Sep 15 21:43:47 linux systemd[1155]: Stopped gemma-bc250-hermes.service - Gemma 4 26B-A4B for Hermes (BC-250 Vulkan, 64K, Q8 KV).
+Sep 15 21:43:47 linux systemd[1155]: gemma-bc250-hermes.service: Consumed 2min 291ms CPU time over 5min 4.220s wall clock time, 10.5G memory peak, 882M memory swap peak.
+Sep 15 21:43:47 linux systemd[1155]: Starting gemma-bc250-hermes.service - Gemma 4 26B-A4B for Hermes (BC-250 Vulkan, 64K, Q8 KV)...
+Sep 15 21:43:50 linux serve-gemma-bc250-hermes.sh[1767951]: 0.03.113.251 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+Sep 15 21:43:50 linux serve-gemma-bc250-hermes.sh[1767951]: 0.03.116.533 I srv    load_model: loading model 'models/gemma-4-26B-A4B-it-UD-IQ4_XS.gguf'
+Sep 15 21:43:51 linux serve-gemma-bc250-hermes.sh[1767951]: 0.03.962.644 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+Sep 15 21:43:51 linux serve-gemma-bc250-hermes.sh[1767951]: 0.03.963.474 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+Sep 15 21:43:51 linux serve-gemma-bc250-hermes.sh[1767951]: 0.03.975.052 W load: control-looking token:      1 '<eos>' was not control-type; this is probably a bug in the model. its type will be overridden
+Sep 15 21:43:51 linux serve-gemma-bc250-hermes.sh[1767951]: 0.04.016.797 W load: special_eog_ids contains '<|tool_response>', removing '</s>' token from EOG list
+Sep 15 21:43:51 linux serve-gemma-bc250-hermes.sh[1767951]: 0.04.113.601 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+Sep 15 21:45:21 linux serve-gemma-bc250-hermes.sh[1767951]: 1.34.113.878 I cmn          init: llama threadpool init, n_threads = 6
+Sep 15 21:45:24 linux serve-gemma-bc250-hermes.sh[1767951]: 1.36.617.377 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 65536, kv_unified = 'false'
+Sep 15 21:45:24 linux serve-gemma-bc250-hermes.sh[1767951]: 1.36.656.759 I srv  llama_server: model loaded
+Sep 15 21:45:24 linux serve-gemma-bc250-hermes.sh[1767951]: 1.36.656.780 I srv  llama_server: listening on http://127.0.0.1:8092
+Sep 15 21:45:24 linux systemd[1155]: Started gemma-bc250-hermes.service - Gemma 4 26B-A4B for Hermes (BC-250 Vulkan, 64K, Q8 KV).
+Sep 15 21:46:08 linux serve-gemma-bc250-hermes.sh[1767951]: 2.20.658.415 I slot get_availabl: id  0 | task -1 | selected slot by LRU, t_last = -1
+Sep 15 21:46:08 linux serve-gemma-bc250-hermes.sh[1767951]: 2.20.658.681 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+Sep 15 21:46:13 linux serve-gemma-bc250-hermes.sh[1767951]: 2.25.613.023 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =    256, progress = 0.06, t =   4.95 s / 51.69 tokens per second
+Sep 15 21:46:14 linux serve-gemma-bc250-hermes.sh[1767951]: 2.27.052.549 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =    512, progress = 0.13, t =   6.39 s / 80.08 tokens per second
+Sep 15 21:46:16 linux serve-gemma-bc250-hermes.sh[1767951]: 2.28.490.039 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =    768, progress = 0.19, t =   7.83 s / 98.07 tokens per second
+Sep 15 21:46:17 linux serve-gemma-bc250-hermes.sh[1767951]: 2.29.844.067 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   1024, progress = 0.26, t =   9.19 s / 111.48 tokens per second
+Sep 15 21:46:19 linux serve-gemma-bc250-hermes.sh[1767951]: 2.31.762.237 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   1280, progress = 0.32, t =  11.10 s / 115.28 tokens per second
+Sep 15 21:46:20 linux serve-gemma-bc250-hermes.sh[1767951]: 2.33.092.032 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   1536, progress = 0.39, t =  12.43 s / 123.54 tokens per second
+Sep 15 21:46:22 linux serve-gemma-bc250-hermes.sh[1767951]: 2.34.382.393 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   1792, progress = 0.45, t =  13.72 s / 130.58 tokens per second
+Sep 15 21:46:23 linux serve-gemma-bc250-hermes.sh[1767951]: 2.35.631.471 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2048, progress = 0.51, t =  14.97 s / 136.78 tokens per second
+Sep 15 21:46:24 linux serve-gemma-bc250-hermes.sh[1767951]: 2.37.010.900 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2304, progress = 0.58, t =  16.35 s / 140.90 tokens per second
+Sep 15 21:46:25 linux serve-gemma-bc250-hermes.sh[1767951]: 2.38.310.774 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2560, progress = 0.64, t =  17.65 s / 145.03 tokens per second
+Sep 15 21:46:27 linux serve-gemma-bc250-hermes.sh[1767951]: 2.39.551.729 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2816, progress = 0.71, t =  18.89 s / 149.05 tokens per second
+Sep 15 21:46:28 linux serve-gemma-bc250-hermes.sh[1767951]: 2.40.856.899 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3072, progress = 0.77, t =  20.20 s / 152.09 tokens per second
+Sep 15 21:46:29 linux serve-gemma-bc250-hermes.sh[1767951]: 2.42.179.784 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3328, progress = 0.84, t =  21.52 s / 154.64 tokens per second
+Sep 15 21:46:31 linux serve-gemma-bc250-hermes.sh[1767951]: 2.43.533.454 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3584, progress = 0.90, t =  22.87 s / 156.68 tokens per second
+Sep 15 21:46:32 linux serve-gemma-bc250-hermes.sh[1767951]: 2.44.836.900 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3840, progress = 0.96, t =  24.18 s / 158.82 tokens per second
+Sep 15 21:46:32 linux serve-gemma-bc250-hermes.sh[1767951]: 2.45.104.932 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3850, progress = 0.97, t =  24.45 s / 157.49 tokens per second
+Sep 15 21:46:34 linux serve-gemma-bc250-hermes.sh[1767951]: 2.46.918.295 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3907, progress = 0.98, t =  26.26 s / 148.78 tokens per second
+Sep 15 21:46:36 linux serve-gemma-bc250-hermes.sh[1767951]: 2.48.697.446 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3978, progress = 1.00, t =  28.04 s / 141.88 tokens per second
+Sep 15 21:46:36 linux serve-gemma-bc250-hermes.sh[1767951]: 2.48.713.810 W slot create_check: id  0 | task 0 | erasing old context checkpoint (pos_min = 2570, pos_max = 3849, n_tokens = 3850, size = 106.262 MiB)
+Sep 15 21:46:38 linux serve-gemma-bc250-hermes.sh[1767951]: 2.50.923.396 I slot print_timing: id  0 | task 0 | prompt eval time =   29026.10 ms /  3982 tokens (    7.29 ms per token,   137.19 tokens per second)
+Sep 15 21:46:38 linux serve-gemma-bc250-hermes.sh[1767951]: 2.50.923.401 I slot print_timing: id  0 | task 0 |        eval time =    1238.56 ms /    36 tokens (   35.39 ms per token,    28.26 tokens per second)
+Sep 15 21:46:38 linux serve-gemma-bc250-hermes.sh[1767951]: 2.50.923.401 I slot print_timing: id  0 | task 0 |       total time =   30264.67 ms /  4018 tokens
+Sep 15 21:46:38 linux serve-gemma-bc250-hermes.sh[1767951]: 2.50.923.407 I slot print_timing: id  0 | task 0 |    graphs reused =         50
+Sep 15 21:46:38 linux serve-gemma-bc250-hermes.sh[1767951]: 2.50.931.711 I slot      release: id  0 | task 0 | stop processing: n_tokens = 4017, truncated = 0
+Sep 15 21:46:40 linux serve-gemma-bc250-hermes.sh[1767951]: 2.52.386.076 I slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.963 (> 0.100 thold), f_keep = 0.990
+Sep 15 21:46:40 linux serve-gemma-bc250-hermes.sh[1767951]: 2.52.387.062 I slot launch_slot_: id  0 | task 55 | processing task, is_child = 0
+Sep 15 21:46:41 linux serve-gemma-bc250-hermes.sh[1767951]: 2.54.321.110 W slot create_check: id  0 | task 55 | erasing old context checkpoint (pos_min = 2627, pos_max = 3906, n_tokens = 3907, size = 106.262 MiB)
+Sep 15 21:46:44 linux serve-gemma-bc250-hermes.sh[1767951]: 2.56.411.586 I slot print_timing: id  0 | task 55 | prompt eval time =    2864.08 ms /   152 tokens (   18.84 ms per token,    53.07 tokens per second)
+Sep 15 21:46:44 linux serve-gemma-bc250-hermes.sh[1767951]: 2.56.411.593 I slot print_timing: id  0 | task 55 |        eval time =    1160.41 ms /    40 tokens (   29.75 ms per token,    33.61 tokens per second)
+Sep 15 21:46:44 linux serve-gemma-bc250-hermes.sh[1767951]: 2.56.411.593 I slot print_timing: id  0 | task 55 |       total time =    4024.48 ms /   192 tokens
+Sep 15 21:46:44 linux serve-gemma-bc250-hermes.sh[1767951]: 2.56.411.595 I slot print_timing: id  0 | task 55 |    graphs reused =         88
+Sep 15 21:46:44 linux serve-gemma-bc250-hermes.sh[1767951]: 2.56.412.104 I slot      release: id  0 | task 55 | stop processing: n_tokens = 4169, truncated = 0
+Sep 15 21:46:44 linux serve-gemma-bc250-hermes.sh[1767951]: 2.56.857.660 I slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.982 (> 0.100 thold), f_keep = 0.991
+Sep 15 21:46:44 linux serve-gemma-bc250-hermes.sh[1767951]: 2.56.857.952 I slot launch_slot_: id  0 | task 98 | processing task, is_child = 0
+Sep 15 21:46:45 linux serve-gemma-bc250-hermes.sh[1767951]: 2.58.261.463 W slot create_check: id  0 | task 98 | erasing old context checkpoint (pos_min = 2737, pos_max = 3997, n_tokens = 3998, size = 106.262 MiB)
+Sep 15 21:46:48 linux serve-gemma-bc250-hermes.sh[1767951]: 3.01.199.336 I slot print_timing: id  0 | task 98 | prompt eval time =    2326.34 ms /    75 tokens (   31.02 ms per token,    32.24 tokens per second)
+Sep 15 21:46:48 linux serve-gemma-bc250-hermes.sh[1767951]: 3.01.199.340 I slot print_timing: id  0 | task 98 |        eval time =    2015.00 ms /    69 tokens (   29.63 ms per token,    33.75 tokens per second)
+Sep 15 21:46:48 linux serve-gemma-bc250-hermes.sh[1767951]: 3.01.199.341 I slot print_timing: id  0 | task 98 |       total time =    4341.34 ms /   144 tokens
+Sep 15 21:46:48 linux serve-gemma-bc250-hermes.sh[1767951]: 3.01.199.342 I slot print_timing: id  0 | task 98 |    graphs reused =        155
+Sep 15 21:46:48 linux serve-gemma-bc250-hermes.sh[1767951]: 3.01.199.729 I slot      release: id  0 | task 98 | stop processing: n_tokens = 4273, truncated = 0
+Sep 15 21:47:17 linux serve-gemma-bc250-hermes.sh[1767951]: 3.30.253.000 I slot get_availabl: id  0 | task -1 | selected slot by LRU, t_last = 1030071239245
+Sep 15 21:47:17 linux serve-gemma-bc250-hermes.sh[1767951]: 3.30.256.894 I slot launch_slot_: id  0 | task 169 | processing task, is_child = 0
+Sep 15 21:47:18 linux serve-gemma-bc250-hermes.sh[1767951]: 3.31.250.769 I slot print_timing: id  0 | task 169 | prompt eval time =     888.52 ms /    30 tokens (   29.62 ms per token,    33.76 tokens per second)
+Sep 15 21:47:18 linux serve-gemma-bc250-hermes.sh[1767951]: 3.31.250.784 I slot print_timing: id  0 | task 169 |        eval time =     105.28 ms /     4 tokens (   35.09 ms per token,    28.50 tokens per second)
+Sep 15 21:47:18 linux serve-gemma-bc250-hermes.sh[1767951]: 3.31.250.800 I slot print_timing: id  0 | task 169 |       total time =     993.80 ms /    34 tokens
+Sep 15 21:47:18 linux serve-gemma-bc250-hermes.sh[1767951]: 3.31.250.802 I slot print_timing: id  0 | task 169 |    graphs reused =        157
+Sep 15 21:47:18 linux serve-gemma-bc250-hermes.sh[1767951]: 3.31.251.025 I slot      release: id  0 | task 169 | stop processing: n_tokens = 33, truncated = 0
+Sep 15 21:47:18 linux serve-gemma-bc250-hermes.sh[1767951]: 3.31.272.525 I slot get_availabl: id  0 | task -1 | selected slot by LRU, t_last = 1030101290545
+Sep 15 21:47:18 linux serve-gemma-bc250-hermes.sh[1767951]: 3.31.272.654 I slot launch_slot_: id  0 | task 176 | processing task, is_child = 0
+Sep 15 21:47:23 linux serve-gemma-bc250-hermes.sh[1767951]: 3.35.622.267 I slot print_timing: id  0 | task 176 | n_gen =    100, tg =  29.18 t/s, tg_3s =  29.48 t/s
+Sep 15 21:47:26 linux serve-gemma-bc250-hermes.sh[1767951]: 3.38.631.442 I slot print_timing: id  0 | task 176 | n_gen =    202, tg =  31.40 t/s, tg_3s =  33.90 t/s
+Sep 15 21:47:29 linux serve-gemma-bc250-hermes.sh[1767951]: 3.41.637.222 I slot print_timing: id  0 | task 176 | n_gen =    303, tg =  32.10 t/s, tg_3s =  33.60 t/s
+Sep 15 21:47:32 linux serve-gemma-bc250-hermes.sh[1767951]: 3.44.660.882 I slot print_timing: id  0 | task 176 | n_gen =    408, tg =  32.74 t/s, tg_3s =  34.73 t/s
+Sep 15 21:47:35 linux serve-gemma-bc250-hermes.sh[1767951]: 3.47.687.957 I slot print_timing: id  0 | task 176 | prompt eval time =     957.30 ms /    61 tokens (   15.69 ms per token,    63.72 tokens per second)
+Sep 15 21:47:35 linux serve-gemma-bc250-hermes.sh[1767951]: 3.47.687.963 I slot print_timing: id  0 | task 176 |        eval time =   15457.97 ms /   512 tokens (   30.25 ms per token,    33.06 tokens per second)
+Sep 15 21:47:35 linux serve-gemma-bc250-hermes.sh[1767951]: 3.47.687.964 I slot print_timing: id  0 | task 176 |       total time =   16415.27 ms /   573 tokens
+Sep 15 21:47:35 linux serve-gemma-bc250-hermes.sh[1767951]: 3.47.687.965 I slot print_timing: id  0 | task 176 |    graphs reused =        665
+Sep 15 21:47:35 linux serve-gemma-bc250-hermes.sh[1767951]: 3.47.688.216 I slot      release: id  0 | task 176 | stop processing: n_tokens = 572, truncated = 0
+Sep 15 21:47:35 linux serve-gemma-bc250-hermes.sh[1767951]: 3.47.709.273 I slot get_availabl: id  0 | task -1 | selected slot by LRU, t_last = 1030117727733
+Sep 15 21:47:35 linux serve-gemma-bc250-hermes.sh[1767951]: 3.47.709.381 I slot launch_slot_: id  0 | task 691 | processing task, is_child = 0
+Sep 15 21:47:39 linux serve-gemma-bc250-hermes.sh[1767951]: 3.51.422.103 I slot print_timing: id  0 | task 691 | n_gen =    104, tg =  34.26 t/s, tg_3s =  34.59 t/s
+Sep 15 21:47:42 linux serve-gemma-bc250-hermes.sh[1767951]: 3.54.442.738 I slot print_timing: id  0 | task 691 | n_gen =    207, tg =  34.18 t/s, tg_3s =  34.10 t/s
+Sep 15 21:47:42 linux serve-gemma-bc250-hermes.sh[1767951]: 3.54.620.007 I slot print_timing: id  0 | task 691 | prompt eval time =     705.94 ms /    69 tokens (   10.23 ms per token,    97.74 tokens per second)
+Sep 15 21:47:42 linux serve-gemma-bc250-hermes.sh[1767951]: 3.54.620.012 I slot print_timing: id  0 | task 691 |        eval time =    6204.66 ms /   213 tokens (   29.27 ms per token,    34.17 tokens per second)
+Sep 15 21:47:42 linux serve-gemma-bc250-hermes.sh[1767951]: 3.54.620.013 I slot print_timing: id  0 | task 691 |       total time =    6910.59 ms /   282 tokens
+Sep 15 21:47:42 linux serve-gemma-bc250-hermes.sh[1767951]: 3.54.620.015 I slot print_timing: id  0 | task 691 |    graphs reused =        875
+Sep 15 21:47:42 linux serve-gemma-bc250-hermes.sh[1767951]: 3.54.620.354 I slot      release: id  0 | task 691 | stop processing: n_tokens = 281, truncated = 0

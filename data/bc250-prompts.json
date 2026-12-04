@@ -1,0 +1,5 @@
+{
+ "prose": "Explain why speculative decoding can increase inference throughput in one concise paragraph.",
+ "code": "Write a Python function merge_intervals(intervals) that merges overlapping closed intervals, returns sorted results, handles empty input, and does not mutate the input. Include five assert tests. Output only Python code.",
+ "json": "Return only valid JSON with keys primes (all prime integers below 30), squares (squares of integers 1 through 10), and gcd (greatest common divisor of 48 and 18)."
+}

@@ -1,0 +1,13 @@
+{
+  "heldout_rows": 592,
+  "heldout_tasks": 148,
+  "workload_rows": 36,
+  "dataset_sha256": "b796127e635a67f93fb35c04f4cb03cf06f38c8072ee7cee8833d7bee06979ef",
+  "all_pairs_complete": true,
+  "prompt_cache_disabled": true,
+  "qualifying_lossy": [
+    "dflash-b4-gap1",
+    "dflash-b4-gap2"
+  ],
+  "fastest_qualifying_lossy": "dflash-b4-gap2"
+}

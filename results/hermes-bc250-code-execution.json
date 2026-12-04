@@ -1,0 +1,11 @@
+{
+  "status": "success",
+  "output": "14\n",
+  "exit_code": 0,
+  "tool_calls_made": 0,
+  "duration_seconds": 0.05,
+  "stdout_truncated": false,
+  "stdout_bytes_captured": 3,
+  "stdout_bytes_total": 3,
+  "stdout_bytes_omitted": 0
+}

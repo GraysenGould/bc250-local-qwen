@@ -1,0 +1,56 @@
+{
+  "verified_at": "2026-09-15T23:03:54-04:00",
+  "model": "gemma-4-26b-a4b",
+  "context_length": 65536,
+  "kv_cache": "q4_0",
+  "slots": 1,
+  "cpu_expert_layers": 0,
+  "context_checkpoints": 2,
+  "speculative_decoding": false,
+  "compression_trigger": 32768,
+  "max_output_tokens": 8192,
+  "source_pins": "../gemma/bc250-source-pins.json",
+  "services": {
+    "gemma-bc250-hermes": {
+      "active": "active",
+      "enabled": "enabled"
+    },
+    "qwen-bc250-hermes": {
+      "active": "inactive",
+      "enabled": "disabled"
+    },
+    "hermes-gateway": {
+      "active": "active",
+      "enabled": "enabled"
+    },
+    "hermes-browser": {
+      "active": "active",
+      "enabled": "enabled"
+    }
+  },
+  "benchmarks": {
+    "mac-short": {
+      "configuration": "all Vulkan, 64K Q4 KV",
+      "cache_n": 0,
+      "prompt_n": 61,
+      "prompt_per_second": 99.217,
+      "predicted_n": 512,
+      "predicted_per_second": 57.1249
+    }
+  },
+  "hermes_agent_test": "hermes-gemma-bc250-agent.json",
+  "browser_test": "hermes-gemma-bc250-browser.json",
+  "code_test": "gemma-bc250-code-check.json",
+  "full_context_benchmark_run": false,
+  "meminfo": {
+    "MemTotal": "15563556 kB",
+    "MemAvailable": "approximately 0.70 GiB at final smoke snapshot",
+    "SwapTotal": "8388604 kB",
+    "SwapFree": "approximately 0.54 GiB zram used at final smoke snapshot"
+  },
+  "expert_pool_experiment": {
+    "enabled_in_live_service": false,
+    "64k_q8_result_tokens_per_second": 12.94,
+    "64k_q4_result": "startup exceeded the unified-memory budget"
+  }
+}

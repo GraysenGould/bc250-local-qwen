@@ -1,6 +1,0 @@
-Coastal wetlands—such as salt marshes, mangroves, and seagrass beds—act as a natural buffer between the ocean and human infrastructure. Rather than acting as a solid wall, they function as a complex, porous landscape that dissipates energy.
-
-### Physical Mechanisms
-Wetlands reduce flood damage through two primary physical processes:
-
-1.  **Friction and Roughness:** As storm surges move toward the shore, they encounter the physical structure of the wetland (e.g., mangrove roots, thick marsh grasses, or woody debris). This creates "surface roughness," which generates friction. This friction slows the velocity of the incoming water, spreading

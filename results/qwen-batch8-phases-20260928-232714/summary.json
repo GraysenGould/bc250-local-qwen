@@ -1,0 +1,6 @@
+{
+  "median_prefill_input_tokens_per_second": 211.0460384079912,
+  "median_prefill_and_first_token_seconds": 19.40808759499987,
+  "median_aggregate_decode_tokens_per_second": 94.45179145410071,
+  "median_end_to_end_output_tokens_per_second": 48.143471717274046
+}

@@ -1,0 +1,15 @@
+[Unit]
+Description=Local headless Chromium for Hermes browser tools
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/home/ggould/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome --headless=new --disable-gpu --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir=/home/ggould/.hermes/browser-profile about:blank
+ExecStartPost=/usr/bin/curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-connrefused --max-time 2 --output /dev/null http://127.0.0.1:9222/json/version
+TimeoutStartSec=90
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target

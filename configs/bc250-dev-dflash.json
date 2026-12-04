@@ -1,0 +1,30 @@
+[
+  {
+    "name": "ar",
+    "spec": "none"
+  },
+  {
+    "name": "dflash-b4-strict",
+    "spec": "draft-dflash",
+    "block": 4,
+    "gap": 0
+  },
+  {
+    "name": "dflash-b4-gap0.5",
+    "spec": "draft-dflash",
+    "block": 4,
+    "gap": 0.5
+  },
+  {
+    "name": "dflash-b4-gap1",
+    "spec": "draft-dflash",
+    "block": 4,
+    "gap": 1
+  },
+  {
+    "name": "dflash-b4-gap2",
+    "spec": "draft-dflash",
+    "block": 4,
+    "gap": 2
+  }
+]

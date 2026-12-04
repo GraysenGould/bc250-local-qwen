@@ -1,0 +1,13 @@
+{
+  "repository": "unsloth/gemma-4-26B-A4B-it-GGUF",
+  "revision": "c099eb48e663fd284577b04978a94ffccb261841",
+  "filename": "gemma-4-26B-A4B-it-UD-IQ4_XS.gguf",
+  "bytes": 13597177568,
+  "sha256": "babd1e389d386352f71600765d37390f7dc993fbfad6725caccf996ffe34aecf",
+  "llama_cpp_commit": "7cf1c54a96d4e950ffa614b94babf762803a8de7",
+  "quantization": "UD-IQ4_XS",
+  "kv_cache": "q8_0",
+  "context": 65536,
+  "slots": 1,
+  "speculative_decoding": false
+}

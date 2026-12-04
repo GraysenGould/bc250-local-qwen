@@ -1,7 +1,0 @@
-{
-  "minutes_requested": 30.0,
-  "elapsed_s": 528.342964,
-  "power": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22675555)\t99%; finishing charge; 0:00 remaining present: true\n",
-  "duration_revision": "User shortened thermal test to a couple of minutes after the machine was already warm. Completed the in-flight 16K probe, took a final short probe, and recorded 30 seconds cooldown.",
-  "full_context_test": "Not run at user request; full-size synthetic KV/attention test only."
-}

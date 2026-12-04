@@ -1,0 +1,18 @@
+[Unit]
+Description=Qwen3.5-9B lossless DFlash for Hermes (BC-250 Vulkan, 64K)
+After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+WorkingDirectory=/home/ggould/Dev/local-inference
+ExecStart=/home/ggould/Dev/local-inference/serve-qwen-bc250-hermes.sh
+ExecStartPost=/usr/bin/python3 /home/ggould/Dev/local-inference/wait_hermes_bc250.py
+TimeoutStartSec=190
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

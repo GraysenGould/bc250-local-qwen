@@ -1,0 +1,10 @@
+{
+  "batches": [1, 2, 4, 8, 16, 32, 64],
+  "repeats": 3,
+  "input_tokens": 512,
+  "output_tokens": 256,
+  "port": 8093,
+  "output": "results/qwen-batching-4k-final",
+  "pause_service": true,
+  "leave_service_stopped": true
+}

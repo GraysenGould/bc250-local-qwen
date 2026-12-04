@@ -1,0 +1,38 @@
+[
+  {
+    "name": "dflash-b3-strict",
+    "spec": "draft-dflash",
+    "block": 3,
+    "gap": 0
+  },
+  {
+    "name": "dflash-b3-gap1",
+    "spec": "draft-dflash",
+    "block": 3,
+    "gap": 1
+  },
+  {
+    "name": "dflash-b3-gap2",
+    "spec": "draft-dflash",
+    "block": 3,
+    "gap": 2
+  },
+  {
+    "name": "dflash-b7-strict",
+    "spec": "draft-dflash",
+    "block": 7,
+    "gap": 0
+  },
+  {
+    "name": "dflash-b7-gap1",
+    "spec": "draft-dflash",
+    "block": 7,
+    "gap": 1
+  },
+  {
+    "name": "dflash-b7-gap2",
+    "spec": "draft-dflash",
+    "block": 7,
+    "gap": 2
+  }
+]

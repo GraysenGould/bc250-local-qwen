@@ -1,0 +1,35 @@
+| Configuration | Matched tasks | Passes | Decode tok/s | vs AR | Completion tok/s | Relative score loss | ≤10% loss |
+|---|---:|---:|---:|---:|---:|---:|---|
+| ar | 3 | — | 50.99 | 1.00× | 45.17 | — | not evaluated |
+| dflash-b4-strict | 3 | — | 64.16 | 1.26× | 54.71 | — | not evaluated |
+| dflash-b4-gap1 | 3 | — | 65.39 | 1.28× | 54.88 | — | not evaluated |
+| dflash-b4-gap2 | 3 | — | 68.03 | 1.33× | 55.27 | — | not evaluated |
+| dflash-b8-strict | 3 | — | 26.67 | 0.52× | 25.86 | — | not evaluated |
+| dflash-b8-gap1 | 3 | — | 28.69 | 0.56× | 27.73 | — | not evaluated |
+| dflash-b8-gap2 | 3 | — | 28.23 | 0.55× | 27.13 | — | not evaluated |
+| dflash-b15-strict | 3 | — | 30.34 | 0.60× | 29.27 | — | not evaluated |
+| dflash-b15-gap1 | 3 | — | 33.24 | 0.65× | 31.96 | — | not evaluated |
+| dflash-b15-gap2 | 3 | — | 31.72 | 0.62× | 30.13 | — | not evaluated |
+| ngram-b8-strict | 3 | — | 44.82 | 0.88× | 40.29 | — | not evaluated |
+| dflash-b3-strict | 3 | — | 64.70 | 1.27× | 55.06 | — | not evaluated |
+| dflash-b3-gap1 | 3 | — | 66.51 | 1.30× | 55.52 | — | not evaluated |
+| dflash-b3-gap2 | 3 | — | 68.11 | 1.34× | 55.50 | — | not evaluated |
+| dflash-b7-strict | 3 | — | 53.60 | 1.05× | 50.31 | — | not evaluated |
+| dflash-b7-gap1 | 3 | — | 57.74 | 1.13× | 53.87 | — | not evaluated |
+| dflash-b7-gap2 | 3 | — | 58.59 | 1.15× | 53.68 | — | not evaluated |
+| dflash-v16-b8-strict | 3 | — | 50.41 | 0.99× | 47.51 | — | not evaluated |
+| dflash-v16-b8-gap1 | 3 | — | 52.90 | 1.04× | 49.43 | — | not evaluated |
+| dflash-v16-b8-gap2 | 3 | — | 56.60 | 1.11× | 52.05 | — | not evaluated |
+| dflash-v16-b15-strict | 3 | — | 21.82 | 0.43× | 21.29 | — | not evaluated |
+| dflash-v16-b15-gap1 | 3 | — | 23.43 | 0.46× | 22.78 | — | not evaluated |
+| dflash-v16-b15-gap2 | 3 | — | 23.49 | 0.46× | 22.69 | — | not evaluated |
+| mtp-b1-strict | 3 | — | 59.94 | 1.18× | 51.52 | — | not evaluated |
+| mtp-b2-strict | 3 | — | 65.35 | 1.28× | 55.65 | — | not evaluated |
+| mtp-b3-strict | 3 | — | 64.07 | 1.26× | 54.68 | — | not evaluated |
+| mtp-b4-strict | 3 | — | 59.79 | 1.17× | 51.56 | — | not evaluated |
+| rq-Q4_0-ar | 3 | — | 51.10 | 1.00× | 48.59 | — | not evaluated |
+| rq-Q4_0-strict | 3 | — | 62.72 | 1.23× | 58.59 | — | not evaluated |
+| rq-Q4_0-gap1 | 3 | — | 61.80 | 1.21× | 56.23 | — | not evaluated |
+| rq-Q3_K_M-ar | 3 | — | 45.25 | 0.89× | 39.71 | — | not evaluated |
+| rq-Q3_K_M-strict | 3 | — | 54.59 | 1.07× | 46.53 | — | not evaluated |
+| rq-Q3_K_M-gap1 | 3 | — | 58.62 | 1.15× | 48.04 | — | not evaluated |

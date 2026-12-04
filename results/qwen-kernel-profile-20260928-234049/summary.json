@@ -1,0 +1,38 @@
+[
+  {
+    "case": "b1-control",
+    "batch": 1,
+    "profile": false,
+    "vector_cols": 8,
+    "aggregate_decode_tokens_per_second": 50.82903014249175,
+    "output_tokens_per_second": 34.94821073046775,
+    "wall_seconds": 7.32512465300033
+  },
+  {
+    "case": "b8-control",
+    "batch": 8,
+    "profile": false,
+    "vector_cols": 8,
+    "aggregate_decode_tokens_per_second": 94.39228959132151,
+    "output_tokens_per_second": 48.7260766297378,
+    "wall_seconds": 42.03088246900006
+  },
+  {
+    "case": "b1-profile",
+    "batch": 1,
+    "profile": true,
+    "vector_cols": 8,
+    "aggregate_decode_tokens_per_second": 44.77402667519841,
+    "output_tokens_per_second": 31.612574909617024,
+    "wall_seconds": 8.09804328600012
+  },
+  {
+    "case": "b8-profile",
+    "batch": 8,
+    "profile": true,
+    "vector_cols": 8,
+    "aggregate_decode_tokens_per_second": 90.28780650457388,
+    "output_tokens_per_second": 46.44518973176771,
+    "wall_seconds": 44.09498619399983
+  }
+]

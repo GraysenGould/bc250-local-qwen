@@ -1,0 +1,56 @@
+[
+  {
+    "name": "dflash-v16-b8-strict",
+    "spec": "draft-dflash",
+    "block": 8,
+    "gap": 0,
+    "env": {
+      "BC250_VK_VECTOR_COLS": "16"
+    }
+  },
+  {
+    "name": "dflash-v16-b8-gap1",
+    "spec": "draft-dflash",
+    "block": 8,
+    "gap": 1,
+    "env": {
+      "BC250_VK_VECTOR_COLS": "16"
+    }
+  },
+  {
+    "name": "dflash-v16-b8-gap2",
+    "spec": "draft-dflash",
+    "block": 8,
+    "gap": 2,
+    "env": {
+      "BC250_VK_VECTOR_COLS": "16"
+    }
+  },
+  {
+    "name": "dflash-v16-b15-strict",
+    "spec": "draft-dflash",
+    "block": 15,
+    "gap": 0,
+    "env": {
+      "BC250_VK_VECTOR_COLS": "16"
+    }
+  },
+  {
+    "name": "dflash-v16-b15-gap1",
+    "spec": "draft-dflash",
+    "block": 15,
+    "gap": 1,
+    "env": {
+      "BC250_VK_VECTOR_COLS": "16"
+    }
+  },
+  {
+    "name": "dflash-v16-b15-gap2",
+    "spec": "draft-dflash",
+    "block": 15,
+    "gap": 2,
+    "env": {
+      "BC250_VK_VECTOR_COLS": "16"
+    }
+  }
+]

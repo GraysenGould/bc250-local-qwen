@@ -1,0 +1,18 @@
+[Unit]
+Description=Gemma 4 26B-A4B for Hermes (BC-250 Vulkan, 64K, Q4 KV)
+After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+WorkingDirectory=/home/ggould/Dev/local-inference
+ExecStart=/home/ggould/Dev/local-inference/serve-gemma-bc250-hermes.sh
+ExecStartPost=/usr/bin/python3 /home/ggould/Dev/local-inference/wait_hermes_bc250.py --model gemma-4-26b-a4b --context 65536 --timeout 600
+TimeoutStartSec=620
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

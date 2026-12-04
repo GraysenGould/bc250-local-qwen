@@ -1,0 +1,13 @@
+{
+  "source_url": "https://huggingface.co/unsloth/Qwen3.5-9B-MTP-GGUF/resolve/9716a636ee4bddc3fed678220b7a33dd2a4160ae/Qwen3.5-9B-Q4_K_M.gguf",
+  "remote_range": [
+    5701069152,
+    5868826975
+  ],
+  "mtp_bytes": 167757824,
+  "mtp_sha256": "ad99beec2d3ff99ece4f232c31f3500d8813ec38b19de97253664b485c052933",
+  "target_tensor_data_sha256": "2d9e6160e04e195eb125eb76901c5195e601027000a872da5d95c36e7615794d",
+  "original_target_tensor_count": 427,
+  "added_mtp_tensor_count": 15,
+  "output": "/home/ggould/Dev/local-inference/models/Qwen3.5-9B-Q4_K_M-with-MTP.gguf"
+}

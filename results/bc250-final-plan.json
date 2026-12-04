@@ -1,0 +1,12 @@
+{
+  "policies": [
+    "ar",
+    "dflash-b4-strict",
+    "dflash-b4-gap1",
+    "dflash-b4-gap2"
+  ],
+  "heldout_tasks": 148,
+  "selection": "Original target retained: alternative quantizations did not improve decode throughput. Strict DFlash beats MTP on development. Validate both gap1 and gap2; gap4 is a speed tie with lower development accuracy.",
+  "quality_gate": "candidate_passes*10 >= ar_passes*9",
+  "selected_before_heldout": true
+}

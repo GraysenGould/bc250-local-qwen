@@ -1,0 +1,88 @@
+{
+  "ar": {
+    "passes": 126,
+    "tasks": 148,
+    "relative_score_change_ci95": [
+      0.0,
+      0.0
+    ],
+    "regressions": [],
+    "fixes": [],
+    "changed_outputs": 0,
+    "truncated": 8,
+    "draft_tokens": 0,
+    "accepted_draft_tokens": 0,
+    "relaxed_acceptance_events": 0
+  },
+  "dflash-b4-strict": {
+    "passes": 126,
+    "tasks": 148,
+    "relative_score_change_ci95": [
+      0.0,
+      0.0
+    ],
+    "regressions": [],
+    "fixes": [],
+    "changed_outputs": 0,
+    "truncated": 8,
+    "draft_tokens": 27156,
+    "accepted_draft_tokens": 24927,
+    "relaxed_acceptance_events": 0
+  },
+  "dflash-b4-gap1": {
+    "passes": 127,
+    "tasks": 148,
+    "relative_score_change_ci95": [
+      -3.8167938931297662,
+      5.785123966942152
+    ],
+    "regressions": [
+      "HumanEval/106",
+      "HumanEval/113",
+      "HumanEval/118",
+      "HumanEval/120"
+    ],
+    "fixes": [
+      "HumanEval/138",
+      "HumanEval/140",
+      "HumanEval/147",
+      "HumanEval/91",
+      "HumanEval/93"
+    ],
+    "changed_outputs": 88,
+    "truncated": 7,
+    "draft_tokens": 27081,
+    "accepted_draft_tokens": 25448,
+    "relaxed_acceptance_events": 259
+  },
+  "dflash-b4-gap2": {
+    "passes": 125,
+    "tasks": 148,
+    "relative_score_change_ci95": [
+      -6.299212598425196,
+      5.042016806722693
+    ],
+    "regressions": [
+      "HumanEval/106",
+      "HumanEval/113",
+      "HumanEval/118",
+      "HumanEval/120",
+      "HumanEval/38",
+      "HumanEval/75",
+      "HumanEval/76"
+    ],
+    "fixes": [
+      "HumanEval/102",
+      "HumanEval/108",
+      "HumanEval/138",
+      "HumanEval/140",
+      "HumanEval/91",
+      "HumanEval/93"
+    ],
+    "changed_outputs": 106,
+    "truncated": 7,
+    "draft_tokens": 27472,
+    "accepted_draft_tokens": 26136,
+    "relaxed_acceptance_events": 466
+  }
+}

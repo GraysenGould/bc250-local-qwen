@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "/Users/graysengould/Dev/local-inference/gemma/benchmark.py", line 127, in <module>
-    main()
-  File "/Users/graysengould/Dev/local-inference/gemma/benchmark.py", line 93, in main
-    time.sleep(0.5)
-KeyboardInterrupt

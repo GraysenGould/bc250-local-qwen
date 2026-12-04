@@ -1,0 +1,20 @@
+[
+  {
+    "case": "b8-matrix-control",
+    "batch": 8,
+    "profile": false,
+    "vector_cols": 1,
+    "aggregate_decode_tokens_per_second": 40.50683246767642,
+    "output_tokens_per_second": 27.932067361731313,
+    "wall_seconds": 73.32074541700013
+  },
+  {
+    "case": "b8-matrix-profile",
+    "batch": 8,
+    "profile": true,
+    "vector_cols": 1,
+    "aggregate_decode_tokens_per_second": 37.583837950077054,
+    "output_tokens_per_second": 26.297525675512862,
+    "wall_seconds": 77.87804926099989
+  }
+]

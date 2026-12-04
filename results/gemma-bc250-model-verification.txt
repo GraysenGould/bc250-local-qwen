@@ -1,0 +1,1 @@
+Verified gemma-4-26B-A4B-it-UD-IQ4_XS.gguf: babd1e389d386352f71600765d37390f7dc993fbfad6725caccf996ffe34aecf
